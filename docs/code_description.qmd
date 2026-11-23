@@ -1,0 +1,632 @@
+---
+title: "Survey Route Code Description"
+subtitle: "EggaNord Combined Acoustic and Bottom-Trawl Survey"
+format:
+  pdf:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    geometry: margin=2.5cm
+    fontsize: 11pt
+---
+
+# Overview
+
+This document describes the R code that generates a randomised survey route
+for the **EggaNord** combined acoustic and bottom-trawl research vessel survey.
+The survey covers the Norwegian shelf edge (Eggakanten) from 68°N to 80°N and
+the Bear Island Trench (Bjørnøyrenna), departing from and returning to Tromsø.
+
+Each run of the code produces a new, independent random route with:
+
+- Acoustic zigzag transects whose starting phase is drawn from a uniform
+  distribution, giving each substratum equal long-run coverage probability.
+- Trawl stations drawn at random from a pool of 192 candidate positions,
+  stratified by latitude band and depth zone.
+- A sailing route that minimises total distance, computed by exact
+  enumeration (small substrata) or simulated annealing (large substrata).
+
+## Entry point
+
+The entire pipeline is launched by opening `run_survey.qmd` in RStudio or
+Positron and running all chunks, or from the command line:
+
+```bash
+Rscript -e "quarto::quarto_render('run_survey.qmd')"
+```
+
+`run_survey.qmd` sources all R functions in dependency order and then calls
+`enrunelvarfinal(newmode = 0)`. Set `newmode = 1` to adjust parameters
+interactively at the R console.
+
+## Repository structure
+
+```
+R/          All R source functions (described in this document)
+data/       Static input files (never written by R)
+output/     Generated files (created during a run)
+docs/       Documentation
+```
+
+---
+
+# Coordinate system
+
+**Files:** `R/lb2xy.R`, `R/xy2lb.R`
+
+All internal computation is performed in a **stereographic tangent-plane
+projection** centred at longitude 15°E, latitude 75°N. Distances are in
+**nautical miles (nmi)**. The two projection functions are the foundation
+on which all other scripts depend.
+
+## `lb2xy` — geographic to Cartesian
+
+```r
+lb2xy(londeg, latdeg, lonmdeg, latmdeg)
+```
+
+Converts longitude/latitude (decimal degrees) to Cartesian coordinates
+(nmi) in the tangent plane. The scale factor $k$ equals 1 at the tangent
+point and increases smoothly away from it, so distances in the central
+survey area (around 68–80°N) are accurate to within a fraction of a percent.
+
+**Returns:** matrix with columns `(xnm, ynm)`.
+
+## `xy2lb` — Cartesian to geographic
+
+```r
+xy2lb(x, y, lonmdeg, latmdeg)
+```
+
+The inverse of `lb2xy`. Converts Cartesian coordinates (nmi) back to
+longitude/latitude (decimal degrees). Used at the end of the pipeline to
+convert waypoints for the captain's route table.
+
+**Returns:** matrix with columns `(londeg, latdeg)`.
+
+---
+
+# Parameter input
+
+**File:** `R/enruninput.R`
+
+```r
+enruninput(newmode)
+```
+
+Collects all survey design parameters, either from built-in defaults
+(`newmode = 0`) or by prompting the user via `readline()` (`newmode = 1`).
+An `!interactive()` guard prevents `readline()` from erroring during
+non-interactive Quarto renders — if the document is rendered automatically,
+`newmode` is forced to 0 regardless of the argument.
+
+**Parameters set here (all saved to `output/*.RData`):**
+
+| Parameter | Default | Meaning |
+|-----------|---------|---------|
+| `ninstrat` | `c(3,10,10,3,3,10,10,3,3,13,11,3,3,6,6,0)` | Trawl haul count per stratum (16 strata) |
+| `dsnm` | `c(30,30,30,30)` | Acoustic substratum spacing (nmi), one value per latitude band |
+| `dypmax` | `c(1200,1500,1200,1200)` | Western depth boundary (m) per band |
+| `smode` | `c(2,1,2,2)` | Headline mode: 1 = straight line, 2 = follows 700 m contour |
+| `vel` | 10 | Ship speed (knots) |
+| `dyext` | 0.035 | Latitude extension beyond band edge (earth radians) for transect ends |
+| `ntrawlbj` | 10 | Trawl hauls in Bjørnøyrenna |
+| `tidbjrenna` | 40 | Available acoustic survey time in Bjørnøyrenna (hours) |
+
+The 16 trawl strata are bounded by latitudes 68, 70.5, 73.5, 76 and 80°N
+and depths 400, 500, 700, 1000 and 1500 m. Stratum 16 (68–70.5°N,
+>1000 m) has no candidate stations and is always set to 0.
+
+---
+
+# Trawl station selection
+
+**File:** `R/Trawlposcreate.R`
+
+```r
+Trawlposcreate(ninstrat)
+```
+
+Draws the Eggakanten trawl stations at random from a pool of 192 candidate
+positions (loaded from `data/eggadata.RData`). Within each of the 15
+active strata a simple random sample of size `ninstrat[j]` is drawn
+without replacement.
+
+**How it works:**
+
+1. Load `eggadata.RData` — contains longitude, latitude, depth and stratum
+   index for all 192 candidate positions.
+2. For each stratum, generate a random ranking of the pool positions via
+   `sort(runif(nk), index.return = TRUE)` and take the first
+   `ninstrat[j]` entries.
+3. Project the selected positions to Cartesian coordinates with `lb2xy`.
+
+Any pool position exactly at 70.5°N is nudged to 70.4999°N to avoid
+ambiguous stratum assignment at the boundary between bands 1 and 2.
+
+**Output files written:** `output/xytrawl.RData`, `output/lbdsind.RData`.
+
+**Returns** a list with:
+
+- `xytrawl` — n×2 matrix; Cartesian coordinates (nmi) of drawn stations.
+- `xydtrawl` — n×3 matrix; as above with depth column appended.
+- `lbdsind` — n×5 matrix; columns lon, lat, depth (m), stratum, pool index.
+
+---
+
+# Acoustic zigzag transect design
+
+## Single latitude band: `zigzagrevnewx`
+
+**File:** `R/zigzagrevnewx.R`
+
+```r
+zigzagrevnewx(lat1, lat2, dsnm, dypmax, dyext, smode)
+```
+
+Generates the randomised equal-coverage acoustic zigzag design for one
+latitude band `[lat1, lat2]`. This is the most complex function in the
+pipeline. It contains three inner helper functions described below.
+
+### Algorithm
+
+1. **Load bathymetry.** Smoothed 400 m, 700 m, 1200 m and 1500 m depth
+   contours are loaded from `data/uvsmooth.RData`. These were derived
+   from ETOPO2 bathymetry and represent the survey area from 68 to 80°N.
+
+2. **Extend contours.** Each contour is extended slightly south (and
+   north) of `lat1` (and `lat2`) by `dyext` earth radians. This ensures
+   the transects have clean, defined entry and exit points at the band
+   boundaries.
+
+3. **Headline mode.** If `smode = 1`, the 700 m contour is replaced by a
+   straight line connecting its endpoints within the band. If `smode = 2`,
+   the full smoothed curve is used. The 700 m curve serves as the
+   reference axis (the s-axis) along which reference points are placed.
+
+4. **s-axis parameterisation.** Equidistant reference points are computed
+   along the 700 m curve at spacing `dsnm` nmi. A **uniform random phase
+   shift** is applied so the first reference point has a random offset
+   within the interval `[0, dsnm)`. This is the randomisation that gives
+   the design its equal-probability property: on average, every location
+   within the survey area is equally likely to fall under a transect leg.
+
+5. **Perpendicular intersections.** At each reference point, `subab()`
+   computes the direction perpendicular to the local 700 m curve tangent.
+   The perpendicular is extended until it crosses the 400 m contour
+   (right/east turning points, `xcr`/`ycr`) and the 1200 m or 1500 m
+   contour (left/west turning points, `xcl`/`ycl`).
+
+6. **Two complementary zigzags.** Alternating left and right turning
+   points are interleaved to form two zigzag transects (`xzl`/`yzl` and
+   `xzr`/`yzr`). One is used if the random left/right draw in `mindist`
+   selects left; the other if it selects right.
+
+7. **Substratum polygons and random points.** For each pair of successive
+   turning points, `subxsys()` builds the boundary polygon of the
+   acoustic substratum. One random point (the acoustic turning point
+   actually visited) is then drawn uniformly within that polygon.
+
+### Inner helper functions
+
+**`subxsys`** — builds the boundary polygon for one acoustic substratum
+by clipping the quadrilateral formed by four successive turning points
+against the depth contours and latitude limits. Four clipping modes are
+handled (`upmode` 0, 1, 2, 9) depending on whether the substratum is
+interior, crosses the southern boundary, crosses the northern boundary,
+or lies entirely outside the band.
+
+**`subab`** — computes the slope of the perpendicular to the 700 m curve
+at an interpolated point, using the weighted mean of the slopes of the
+two adjacent curve segments.
+
+**`subxylat`** — computes Cartesian coordinates and linear regression
+coefficients for the southern (`lat1`) and northern (`lat2`) latitude
+boundary curves across the survey area (lon 0–20°E).
+
+**Returns** a named list including: reference points `(xc, yc)`, turning
+points `(xcl/xcr, ycl/ycr)`, zigzag transects `(xzl/yzl, xzr/yzr)`,
+substratum boundary polygons `(xacstrat, yacstrat)`, random turning
+points `(xrnd, yrnd)`, substratum waypoint counts `njsub`, and band-edge
+corner coordinates.
+
+## All four bands: `zigzagbatchrevx`
+
+**File:** `R/zigzagbatchrevx.R`
+
+```r
+zigzagbatchrevx()
+```
+
+Calls `zigzagrevnewx()` once for each of the four EggaNord latitude bands
+and assembles all results into a single `zigzagout` list. The band
+boundaries and parameters are loaded from `output/*.RData` (written by
+`enruninput`):
+
+| Band | lat1 | lat2 | dsnm | dypmax | smode |
+|------|------|------|------|--------|-------|
+| 1 | 68°N | 70.5°N | 30 nmi | 1200 m | 2 (curved) |
+| 2 | 70.5°N | 73.5°N | 30 nmi | 1500 m | 1 (straight) |
+| 3 | 73.5°N | 76°N | 30 nmi | 1200 m | 2 (curved) |
+| 4 | 76°N | 80°N | 30 nmi | 1200 m | 2 (curved) |
+
+Fields in `zigzagout` follow the naming convention:
+suffix denotes the band's start latitude (68, 705, 735, 76). For
+example, `xyc68` = reference points on the 700 m curve for band 1,
+`xyrn76` = northern right corner of band 4.
+
+---
+
+# Strata assembly
+
+**File:** `R/stratcumnew.R`
+
+```r
+stratcumnew(zigzagout, xytrawl)
+```
+
+Combines the zigzag design and the trawl station positions into a
+per-substratum data structure. For each of the four latitude bands and
+each zigzag direction (left/right), it steps through every acoustic
+substratum and records:
+
+- `xys`, `xyn` — southern and northern boundary points of the substratum
+  (earth radians).
+- `xyrnd` — the random acoustic turning point drawn within the
+  substratum by `zigzagrevnewx` (earth radians).
+- `xyt` — trawl stations that fall inside the substratum polygon,
+  found using `inpolygon()` from the `pracma` package.
+- `xs`, `ys` — substratum polygon vertices.
+- `nj` — number of acoustic waypoints.
+
+The function also loads smoothed contour directions (`data/uvsmooth.RData`)
+and latitude boundary coordinates (`data/xiyi6880.RData`).
+
+**Returns** a list of eight per-band/direction sublists:
+`strat68l`, `strat68r`, `strat705l`, `strat705r`,
+`strat735l`, `strat735r`, `strat76l`, `strat76r`.
+The suffix `l` means the zigzag starts on the left (west, 1200 m);
+`r` means it starts on the right (east, 400 m).
+
+---
+
+# Route optimisation
+
+## Shortest route: `mindist`
+
+**File:** `R/mindist.R`
+
+```r
+mindist(strata)
+```
+
+Finds the shortest sailing track through all acoustic turning points and
+trawl stations. The function processes the four latitude bands in sequence.
+For each band it first draws a random binary variable `lr[i]` (uniform on
+[0, 1]): if `lr[i] > 0.5` the right-start zigzag is used, otherwise the
+left-start zigzag. The random `lr` vector is saved to `output/lr.csv`.
+
+Within each acoustic substratum, the optimal visit order for the turning
+points is found by one of two methods depending on the number of waypoints
+$m$ in the substratum:
+
+- **Exhaustive enumeration** (`indcreate`, called when $m < 11$): all
+  $m!$ permutations of visit order are evaluated and the shortest is chosen.
+- **Simulated annealing** (`travsalesor19`, called when $m \geq 11$):
+  a near-optimal tour is found by SA.
+
+Tromsø is prepended and appended to the full route for travel-time
+estimation, though Tromsø itself is not part of the returned waypoint matrix.
+
+**Returns** `xyl` — an n×3 matrix with columns x (nmi), y (nmi), and a
+band label (1–4). The cumulative total sailing time (excluding trawl hauls)
+is printed to the console.
+
+## Exhaustive permutation enumeration: `indcreate`
+
+**File:** `R/indcreate.R`
+
+```r
+indcreate(m)
+```
+
+Generates all $m!$ permutations of `1:m` as columns of an $m \times m!$
+integer matrix. Called by `mindist` for substrata with fewer than 11
+waypoints. The algorithm builds permutations iteratively: at each step
+the new element is rotated through all positions of each existing
+permutation via modular arithmetic.
+
+Runtime grows factorially: $m = 10$ takes ~0.7 s, $m = 11$ ~13 s — hence
+the threshold at 11.
+
+## Simulated annealing TSP solver: `travsalesor19`
+
+**File:** `R/travsalex.R`
+
+```r
+travsalesor19(n, x, y, tfac, it1, it2, t0)
+```
+
+Finds a near-optimal tour through $n$ points using simulated annealing.
+Called by `mindist` for substrata with 11 or more waypoints.
+
+Two move types are applied at random with equal probability:
+
+- **2-opt reverse** (`revcost`, `reverse`): reverses the order of a
+  randomly chosen sub-sequence. The change in tour length $\Delta e$ is
+  computed analytically before applying the move.
+- **3-opt transport** (`transcost`, `transport`): cuts a randomly chosen
+  sub-sequence out of the tour and re-inserts it at a random position elsewhere.
+
+Moves are accepted by the **Metropolis criterion**: a move is always
+accepted if it improves the tour ($\Delta e < 0$); otherwise it is
+accepted with probability $\exp(-\Delta e / T)$, where $T$ is the current
+temperature.
+
+The temperature follows a **geometric cooling schedule**:
+$T \leftarrow T \cdot t_f$ at each outer iteration, where $t_f$ is chosen
+so the acceptance probability for a random worsening move falls to ~0.5
+by the final iteration. The initial temperature $T_0$ is estimated by
+`init()` from the standard deviation of 100 random tour lengths, scaled
+by `tfac` (default 2).
+
+---
+
+# Full route table assembly
+
+## Main table: `data2tablenew`
+
+**File:** `R/data2tablenew.R`
+
+```r
+data2tablenew(xyl, vel, tidbj, ntrawlbj, printmode, bottmode, zigzagout)
+```
+
+Builds the captain-ready waypoint table for the complete EggaNord survey,
+including Tromsø departure/arrival and the Bjørnøyrenna leg.
+
+**Step 1 — Classify Egga trawl stations.**
+Each trawl station is compared against the acoustic turning points in
+`xyl`. Stations that coincide with a turning point (distance < $10^{-6}$
+nmi) are **inliers** — they are already part of the acoustic route.
+Stations that do not coincide are **outliers** — they lie off the acoustic
+transects and require a detour.
+
+**Step 2 — Detours for outlier stations.**
+If outliers exist, `subindout()` is called to splice a short out-and-back
+detour into the route for each one.
+
+**Step 3 — Bjørnøyrenna leg.**
+`zigzagrectxrev()` generates the Bear Island Trench zigzag transect and
+trawl positions. The Bjørnøyrenna polygon is pre-rotated by an optimal
+angle so its long axis aligns with the u-axis (east–west), simplifying
+the transect spacing computation. The resulting positions are computed at
+the local tangent point (lat = 70°N) and then re-projected to the
+survey-wide tangent point (lat = 75°N) for consistency with `xyl`.
+
+**Step 4 — Assemble final table.**
+All waypoints (Egga inliers, Egga outlier detours, Bjørnøyrenna) are
+concatenated in chronological order with Tromsø at start and end.
+Each waypoint is assigned a `trawlstring` label: `"turning point"`,
+`"bottom trawl"`, or `"random point"`.
+
+**Returns** a list with `tabdata` (without detours) and `tabdatax`
+(complete final table). `tabdatax` fields include: `lon`, `lat`,
+`londeg`, `lonmin`, `latdeg`, `latmin`, `dyp`, `trawlstring`,
+`pointmode`, `xyl`, `indrndx`, and `xbott`/`ybott`.
+
+## Outlier detour insertion: `subindout`
+
+**File:** `R/subindout.R`
+
+```r
+subindout(xyl, xtrawl, ytrawl, xtrawlout, ytrawlout, dtrawlout,
+          tabdata, q, xtromso, ytromso, zigzagout)
+```
+
+Inserts a short out-and-back detour into the main route for each outlier
+trawl station. For each outlier the nearest insertion point on the route
+is found by one of two methods:
+
+- **Perpendicular foot** (mode 1): the foot of the perpendicular from the
+  outlier to each route segment is computed analytically. The closest foot
+  that lies strictly within a segment (not outside its endpoints) is chosen.
+- **Existing turning point** (mode 2): if the nearest existing turning
+  point is closer than any perpendicular foot, the detour branches from
+  that turning point instead.
+
+Outliers are sorted by their insertion position so splicing is
+order-consistent, then `xyl` is rebuilt with the detour waypoints
+(insert point → outlier → insert point) spliced in.
+
+The function also re-indexes the random acoustic turning points and
+in-track trawl stations to their new positions in the updated `xyl`.
+
+## Bjørnøyrenna zigzag: `zigzagrectxrev`
+
+**File:** `R/zigzagrectxrev.R`
+
+```r
+zigzagrectxrev(xpoly, ypoly, upoly, vpoly, urect, vrect,
+               x0, y0, tet, vel, tid, ifig, ntrawl, bottmode, retur)
+```
+
+Generates a randomised equal-coverage zigzag transect inside the
+Bjørnøyrenna survey polygon. The polygon has been pre-rotated by angle
+`tet` around origin `(x0, y0)` so its long axis aligns with the
+u-direction (east–west). All geometry is computed in the rotated `(u, v)`
+system and then rotated back.
+
+The transect spacing `cc` between successive zigzag legs is derived from
+the available time and polygon dimensions:
+$$cc = \frac{H}{\sqrt{(v_{\text{el}} \cdot t_{\text{id}} / f / B)^2 - 1}}$$
+where $B$ = polygon width, $H$ = polygon area/$B$, $f$ = Earth radius
+in nmi, and $v_{\text{el}} \cdot t_{\text{id}}$ = total available track length.
+
+A uniform random starting offset is applied. The initial zigzag point is
+drawn from $U(0, 2 \cdot cc)$, giving the design its equal-probability
+property.
+
+Bottom trawl positions are placed by one of two modes:
+
+- **`bottmode = 1`** (default): a fixed number `ntrawl` of trawl positions
+  are drawn at random intervals of equal cumulative distance along the
+  transect legs.
+- **`bottmode = 2`**: equal spatial coverage — trawl positions are
+  distributed uniformly across the u-axis.
+
+---
+
+# CSV export
+
+## Per-band acoustic substratum CSVs: `substratcsvstore`
+
+**File:** `R/substratcsvstore.R`
+
+```r
+substratcsvstore(zigzagout)
+```
+
+Writes per-latitude-band substratum boundary coordinates to CSV for use
+in route planning and GIS. Column 2 of each `xacstrat`/`yacstrat` matrix
+holds decimal-degree coordinates. NA rows (empty substrata) are dropped.
+
+**Output files:** `output/lonlat68.csv`, `output/lonlat705.csv`,
+`output/lonlat735.csv`, `output/lonlat76.csv`. Each file has columns:
+lon (°), lat (°), substratum index.
+
+## Acoustic substratum boundary export: `acstrat2csv`
+
+**File:** `R/acstrat2csv.R`
+
+```r
+acstrat2csv()
+```
+
+Reads `output/zigzagout.RData` and writes substratum boundary coordinates
+grouped by latitude band to `output/xy68.csv`, `output/xy705.csv`,
+`output/xy735.csv`, `output/xy76.csv`. Empty substrata (NaN rows) are
+replaced with −1 as a sentinel value so downstream tools can filter them.
+
+This function provides an alternative CSV format to `substratcsvstore`,
+retaining the substratum index as the third column.
+
+---
+
+# Top-level pipeline: `enrunelvarfinal`
+
+**File:** `R/enrunelvarfinal.R`
+
+```r
+enrunelvarfinal(newmode)
+```
+
+The master function that orchestrates the complete pipeline. It calls all
+other functions in the correct order and writes the final output files.
+
+## Pipeline sequence
+
+```
+enruninput(newmode)
+  └─ saves: ninstrat, dsnm, dypmax, smode, vel, dyext, ntrawlbj, tidbjrenna
+
+Trawlposcreate(ninstrat)
+  └─ saves: xytrawl.RData, lbdsind.RData
+
+zigzagbatchrevx()
+  └─ calls: zigzagrevnewx() × 4 (one per lat band)
+  └─ returns: zigzagout
+
+substratcsvstore(zigzagout)
+  └─ writes: lonlat68/705/735/76.csv
+
+stratcumnew(zigzagout, xytrawl)
+  └─ returns: strata (8 per-band/direction sublists)
+
+mindist(strata)
+  └─ calls: indcreate() for m < 11, travsalesor19() for m ≥ 11
+  └─ saves:  lr.csv (random left/right draw)
+  └─ returns: xyl (n×3 waypoint matrix)
+
+data2tablenew(xyl, vel, tidbjrenna, ntrawlbj, printmode, bottmode, zigzagout)
+  └─ calls: subindout() for outlier detours
+  └─ calls: zigzagrectxrev() for Bjørnøyrenna
+  └─ returns: tabdatax (full route table)
+
+[assign trtype codes 0–4, snap trawl positions]
+[compute cumulative distances and times per zone]
+
+saveRDS(zigzagout)   → output/zigzagout.RData
+saveRDS(strata)      → output/strata.RData
+write.csv(rutetabell)→ output/rutetabell.csv
+write.csv(...)       → output/lon.csv, lat.csv, lbdsind.csv, ...
+save(sonetider)      → output/sonetider.RData
+```
+
+## Point type codes (`trtype`)
+
+Each waypoint in the final route table has a type code:
+
+| Code | Meaning |
+|------|---------|
+| 0 | Tromsø (departure and arrival) |
+| 1 | Acoustic turning point |
+| 2 | Bottom trawl station — inlier (on acoustic transect) |
+| 3 | Bottom trawl station — outlier (detour from main route) |
+| 4 | Bottom trawl station — Bjørnøyrenna |
+
+## Output files
+
+The following files are written to `output/` after a successful run:
+
+| File | Contents |
+|------|---------|
+| `rutetabell.csv` | Full captain's route table: lat, lon, depth, trawl flag, distances, cumulative times |
+| `zigzagout.RData` | Complete zigzag result list from all four bands |
+| `strata.RData` | Per-substratum strata structures |
+| `lbdsind.csv` | Drawn trawl station pool indices and coordinates |
+| `lon.csv`, `lat.csv` | Chronological route longitude/latitude |
+| `dyp.csv` | Depth (m) at each waypoint |
+| `lr.csv` | Random left/right draw for each band |
+| `rnd.csv` | Random phase offset used in zigzag construction |
+| `sonetider.RData` | Per-zone travel time breakdown |
+| `lonlat68/705/735/76.csv` | Substratum boundaries per lat band |
+| `xy68/705/735/76.csv` | Alternative format for substratum boundaries |
+
+---
+
+# Key data files
+
+Static input files in `data/` are never modified by the pipeline:
+
+| File | Contents |
+|------|---------|
+| `eggadata.RData` | Pool of 192 candidate trawl positions: lon, lat, depth (m), stratum |
+| `uvsmooth.RData` | Smoothed 400 m, 700 m, 1200 m, 1500 m bathymetric contour coordinates |
+| `xylonlattromso.RData` | Tromsø port coordinates in Cartesian (nmi) and geographic degrees |
+| `bjrennainput.RData` | Bjørnøyrenna survey polygon, rotation angle, and bounding rectangle |
+| `xiyi6880.RData` | Latitude-band boundary coordinates (68–80°N) |
+
+---
+
+# Dependencies
+
+The code requires two R packages:
+
+- **`here`** (≥ 1.0.0) — anchors all file paths to the `.Rproj` root via
+  `here::here()`. Never use bare filenames or `setwd()`.
+- **`pracma`** (≥ 2.4.0) — provides `inpolygon()` (point-in-polygon test)
+  and `repmat()` (MATLAB-style matrix replication).
+
+Both are managed by `renv`. To restore the project library after cloning:
+
+```r
+renv::restore()
+```
+
+To add a new package:
+
+```r
+renv::install("pkg")
+renv::snapshot()
+```

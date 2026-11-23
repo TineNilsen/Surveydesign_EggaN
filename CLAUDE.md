@@ -20,7 +20,7 @@ Rscript -e "quarto::quarto_render('run_survey.qmd')"
 
 `run_survey.qmd` sources all functions in `R/` in dependency order, then calls `enrunelvarfinal(newmode = 0)`.
 
-Set `newmode = 1` for interactive parameter input (strata counts, ship speed, depth limits, etc.).
+Set `newmode = 1` for interactive parameter input (strata counts, ship speed, depth limits, etc.). An `!interactive()` guard in `enruninput.R` forces `newmode = 0` automatically when running non-interactively (e.g. during a Quarto render), so `newmode = 1` is safe to leave set in `run_survey.qmd`.
 
 ## Folder structure
 
@@ -28,11 +28,13 @@ Set `newmode = 1` for interactive parameter input (strata counts, ship speed, de
 R/          All R source functions (never run directly — sourced by run_survey.qmd)
 data/       Static input files (never written by R scripts)
 output/     Generated files (written during a run)
-docs/       Documentation (project_setup.qmd / project_setup.pdf)
+docs/       Documentation
 archive/    Older versions and legacy MATLAB files
 ```
 
 ## Pipeline
+
+All steps are executed inside `enrunelvarfinal()`.
 
 | Step | Function | Purpose |
 |------|----------|---------|
@@ -40,11 +42,12 @@ archive/    Older versions and legacy MATLAB files
 | 2 | `Trawlposcreate` | Random trawl station draw from `eggadata.RData`; saves `xytrawl.RData`, `lbdsind.RData` |
 | 3 | `zigzagbatchrevx` | Calls `zigzagrevnewx` for 4 latitude bands (68–70.5, 70.5–73.5, 73.5–76, 76–80°N) |
 | 4 | `substratcsvstore` | Writes per-zone acoustic substratum CSVs to `output/` |
-| 5 | `stratcumnew` | Assembles strata + trawl positions |
-| 6 | `mindist` | Shortest-route assembly via simulated annealing (`travsalex`) |
-| 7 | `data2tablenew` | Captain-friendly waypoint table including Bjørnøyrenna |
-| 8 | classify | Assigns `pointmode` and `trawlstring` to each waypoint |
-| 9 | write | `rutetabell.csv`, `zigzagout.RData`, all output CSVs |
+| 5 | `stratcumnew` | Assembles strata + trawl positions; assigns trawl stations to substratum polygons via `inpolygon` |
+| 6 | `mindist` | Shortest-route assembly; uses `indcreate` (exhaustive, m < 11) or `travsalesor19` in `travsalex` (SA, m ≥ 11) |
+| 7 | `data2tablenew` | Captain-friendly waypoint table including Bjørnøyrenna; calls `subindout` (outlier detours) and `zigzagrectxrev` (Bjørnøyrenna zigzag) |
+| 8 | classify + write | Assigns `trtype`/`pointmode`, computes cumulative distances and times, writes `rutetabell.csv` and all output CSVs (all in `enrunelvarfinal` body) |
+
+`acstrat2csv` is a standalone utility (not called by `enrunelvarfinal`) that re-exports substratum boundaries in an alternative CSV format from `zigzagout.RData`.
 
 ## Coordinate system
 
@@ -53,26 +56,45 @@ Stereographic tangent-plane projection centred at lon=15°E, lat=75°N. Distance
 - `lb2xy(lon, lat, lonm, latm)` — geographic degrees → Cartesian nautical miles
 - `xy2lb(x, y, lonm, latm)` — Cartesian nautical miles → geographic degrees
 
-All internal computation uses Cartesian coordinates. Outputs are converted to geographic degrees before writing.
+All internal computation uses Cartesian coordinates. Outputs are converted to geographic degrees before writing. Exception: Bjørnøyrenna coordinates in `zigzagrectxrev` use a local tangent point (lat=70°N) and are re-projected to lat=75°N in `data2tablenew` and `enrunelvarfinal`.
 
 ## Key data files
 
 | File | Location | Description |
 |------|----------|-------------|
 | `eggadata.RData` | `data/` | 192 candidate trawl positions (pool for random draw) |
-| `uvsmooth.RData` | `data/` | Smoothed bathymetric contour direction vectors |
+| `uvsmooth.RData` | `data/` | Smoothed 400/700/1200/1500 m bathymetric contour coordinates |
 | `xylonlattromso.RData` | `data/` | Tromsø port coordinates |
-| `bjrennainput.RData` | `data/` | Bjørnøyrenna survey polygon and parameters |
-| `xiyi6880.RData` | `data/` | Latitude-band boundary coordinates |
+| `bjrennainput.RData` | `data/` | Bjørnøyrenna survey polygon, rotation angle, bounding rectangle |
+| `xiyi6880.RData` | `data/` | Latitude-band boundary coordinates (68–80°N) |
 | `zigzagout.RData` | `output/` | Full zigzag result object (main intermediate) |
 | `rutetabell.csv` | `output/` | Final waypoint table (captain's route) |
+
+## Documentation files
+
+| File | Contents |
+|------|---------|
+| `docs/code_description.qmd/.pdf` | Full code description for users — all scripts, pipeline order, algorithms |
+| `docs/code_fixes_log.qmd/.pdf` | Log of stale code removal and bug fixes applied Nov 2026 |
+| `docs/project_setup.qmd` | Project setup and configuration notes |
+
+## Code state (as of Nov 2026)
+
+All R scripts have been documented with English-language function-level headers and inline comments. Two bugs were fixed:
+
+- `enrunelvarfinal.R` line 55: `tabdatax$ytrawlout.` → `tabdatax$ytrawlout` (trailing period removed)
+- `zigzagbatchrevx.R`: four bare `load('*.RData')` calls changed to `here::here('output', '*.RData')`
+
+Stale code (commented-out blocks, timing instrumentation, MATLAB artefacts) was removed from all scripts. See `docs/code_fixes_log.pdf` for the full record.
 
 ## Dependencies
 
 - **`here`** (>= 1.0.0) — all file paths use `here::here()` anchored to the `.Rproj` file
-- **`pracma`** (>= 2.4.0) — numerical routines ported from MATLAB (`repmat`, etc.)
+- **`pracma`** (>= 2.4.0) — `inpolygon()` and `repmat()`
 
 Managed by `renv`. To restore: `renv::restore()`. To add a package: `renv::install("pkg")` then `renv::snapshot()`.
+
+Note: `knitr` and `rmarkdown` must also be present in the renv library for `run_survey.qmd` to render. Install once with `renv::install(c('knitr', 'rmarkdown'))` if they are missing.
 
 ## Conventions
 
@@ -80,3 +102,4 @@ Managed by `renv`. To restore: `renv::restore()`. To add a package: `renv::insta
 - Static inputs live in `data/`; generated outputs in `output/`
 - `enrunelvarfinal.R` contains only a function definition — no `source()` calls
 - The `.gitignore` excludes `output/`, `renv/library/`, `.RData`, `.Rhistory`
+- IDE warnings "No symbol named X in scope" for variables loaded via `load()` (e.g. `xylonlattromso`, `vel`, `inpolygon`) are false positives from Positron's static analyser — ignore them
