@@ -1,21 +1,40 @@
 enruninput <- function(newmode){
-# INNPUTT default
-# antall tråltrekk i stratum 1,2,...,16:
-  ninstrat<-c(3, 10, 10, 3, 3, 10, 10, 3, 3, 13, 11, 3, 3, 6, 6, 0) 
+# Collects survey design parameters, either interactively (newmode=1) or from
+# built-in defaults (newmode=0). Called once at the start of the pipeline;
+# saves 8 RData files to output/ for use by downstream functions.
+#
+# INPUT
+#   newmode : 0 = use defaults; 1 = prompt user via readline() to override each
+#             parameter group. Guards against non-interactive rendering via the
+#             !interactive() check on the next line.
+#
+# OUTPUT (returned as list; also saved individually to output/*.RData)
+#   ninstrat   : length-16 integer vector; trawl station count per stratum
+#   dsnm       : length-4 numeric; acoustic substratum spacing (nmi) per lat band
+#   dypmax     : length-4 numeric; western depth limit (m) per lat band
+#   smode      : length-4 integer; headline mode (1=straight, 2=follows 700m contour)
+#   dyext      : scalar; lat extension (earth radians) beyond band edge for transect ends
+#   ntrawlbj   : scalar; number of trawl hauls in Bjørnøyrenna
+#   tidbjrenna : scalar; time budget (hours) for Bjørnøyrenna leg
+
+  if (!interactive()) newmode <- 0
+
+  # --- Default parameter values ---
+  ninstrat<-c(3, 10, 10, 3, 3, 10, 10, 3, 3, 13, 11, 3, 3, 6, 6, 0)
   stratno <- 1:16
-# oppløsning i nmi mellom hvert akustikk substratum:
-  dsnm <- c('30','30','30','30')
+  dsnm <- c('30','30','30','30')    # acoustic substratum spacing (nmi) per lat band
   latomr <- c("1) 68-70.5","2) 70.5-73.5","3) 73.5-76","4) 76-80")
-  dypmax <- c('1200','1500','1200','1200')
-# 1) rettlinjet head-retning, 2) head-retning langs 700m kontur:
-  smode <- c('2','1','2','2')
+  dypmax <- c('1200','1500','1200','1200')   # western depth limit (m) per band
+  smode <- c('2','1','2','2')    # 1=straight headline, 2=headline follows 700m contour
   kategori <- c('kat1 = vel (knots)','kat2 = dyext','kat3 = ntrawlbj','kat4 = tidbjrenna (hr)')
   katnum <- c('10','.035','10','40')
-  vel <- 10       # velocity i knop
-  dyext <- .035   # utvidelse "nordover" og "sørover" for hvert latområde for å definere avslutning på akustikktransekt
-  ntrawlbj <- 10  # antall tråltrekk i Bjørnøyrenna
-  tidbjrenna <- 40  # tid til rådighet i timer for Bjørnøyrenna
+  vel <- 10       # ship speed (knots)
+  dyext <- .035   # lat extension beyond band edge, used to define transect end points
+  ntrawlbj <- 10  # trawl hauls in Bjørnøyrenna
+  tidbjrenna <- 40  # time budget (hours) for Bjørnøyrenna
   
+  # --- Interactive override loops ---
+  # Each group shows the current values and loops until the user enters 0.
   no = newmode;
   if (no > 0) { print(t(cbind(stratno,ninstrat))) }
   while (no > 0){

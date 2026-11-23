@@ -1,28 +1,42 @@
 enrunelvarfinal <- function(newmode){
-# Beregner Egganord randomisert toktrute med start og stopp i Tromsø
-# Starter mot sørligste punkt (68 deg N), går nordover til
-# 80 deg N langs Eggakanten, deretter til Bjørnøyrenna vest-øst og retur Tromsø
-# Kombinasjon av bunntråltrekk og sikk sakk akustikktransekt 
-  
+# Top-level pipeline function: generates a full randomised EggaNord survey
+# route from Tromsø → 68°N (south) → 80°N (north) along Eggakanten →
+# Bjørnøyrenna → Tromsø. Combines acoustic zigzag transects and bottom trawl
+# stations. Writes rutetabell.csv and all intermediate output CSVs.
+#
+# INPUT
+#   newmode : 0 = use default parameters; 1 = interactive readline override
+#             (see enruninput). The !interactive() guard in enruninput ensures
+#             newmode=1 is ignored during non-interactive Quarto renders.
+#
+# OUTPUT (returned as list; most fields also written to output/)
+#   x, y       : full route coordinates (nmi), Tromsø prepended and appended
+#   tabdatax   : complete waypoint table from data2tablenew
+#   trtype     : integer vector; point type for each waypoint
+#                  0=Tromsø, 1=acoustic turning point, 2=inlier trawl Egga,
+#                  3=outlier trawl Egga, 4=trawl Bjørnøyrenna
+#   j0–j4      : index vectors for each trtype class
+#   xytrawl, xydtrawl, lbdsind : Egga trawl station data
+#   xtr, ytr, dtr : final route coordinates with snapped trawl positions (nmi)
+#   zigzagout  : full zigzag result list from zigzagbatchrevx()
+
 library('pracma')
 
-bottmode <- 1               # Alf metode for valg av bunntrålposisjoner i Bjrenna
-inputout <- enruninput(newmode) # input som fremgår nedenfor:
-load(here::here('output','ninstrat.RData'))   # antall tråltrekk pr. Egga-stratum
-load(here::here('output','dsnm.RData'))       # oppløsning i nmi i 4 hovedområder langs Eggakanten
-load(here::here('output','dypmax.RData'))     # avgrensning mot vest i de 4 hoved-Eggaområdene
-load(here::here('output','smode.RData'))      # krum eller rettlinja hovedretning i de 4 hovedomr.
-load(here::here('output','vel.RData'))        # seilehastighet i knop
-load(here::here('output','dyext.RData'))      # helpevariabel for sikksakkkonstruksjon
-load(here::here('output','ntrawlbj.RData'))   # antall tråltrekk i Bjørnøyrenna
-load(here::here('output','tidbjrenna.RData')) # seiletimer til rådighet i Bjørnøyrenna eks tråltrekk
+bottmode <- 1               # 1=fixed trawl count, 2=equal coverage (Bjørnøyrenna)
+inputout <- enruninput(newmode)
+load(here::here('output','ninstrat.RData'))   # trawl haul count per Egga stratum
+load(here::here('output','dsnm.RData'))       # acoustic substratum spacing (nmi) per band
+load(here::here('output','dypmax.RData'))     # western depth limit (m) per band
+load(here::here('output','smode.RData'))      # headline mode per band (1=straight, 2=curved)
+load(here::here('output','vel.RData'))        # ship speed (knots)
+load(here::here('output','dyext.RData'))      # lat extension for transect end construction
+load(here::here('output','ntrawlbj.RData'))   # trawl hauls in Bjørnøyrenna
+load(here::here('output','tidbjrenna.RData')) # available acoustic survey time Bjørnøyrenna (hr)
 
-ntrawl <- sum(ninstrat)     # totalt antall tråltrekk Eggakanten
+ntrawl <- sum(ninstrat)     # total trawl hauls along Eggakanten
 printmode = 0;
-lonm <- 15                  # (lonm,latm) = tangeringspunkt for tangentplan til jorda
-latm <- 75                  # for transformasjon (lon,lat) <-> (x,y)
-
-# geografiske data for Tromsø, x og y generelt i jordradier, lon og lag i desimalgrader
+lonm <- 15                  # stereographic tangent-point longitude
+latm <- 75                  # stereographic tangent-point latitude
 load(here::here('data','xylonlattromso.RData'))
 xtromso<-xylonlattromso$xtromso
 ytromso<-xylonlattromso$ytromso
@@ -37,12 +51,10 @@ zigzagout<-zigzagbatchrevx()    # se info i zigzagbatchrevx.R
 substratcsvstore(zigzagout)
 strata <-stratcumnew(zigzagout,xytrawl) # se info i stratcumnew.R
 
-xyl<-mindist(strata)  # kronologiske toktrutepunkt, (x,y), l = 1:4 for eggaområder,
-                      # eksklusive outliers, se info i mindist.R
+xyl<-mindist(strata)  # chronological waypoints (x,y nmi, band 1–4), Egga only
 
-# data2tablenew inkluderer Bjørnøyrenna og lager tabeller for skipper/toktleder
+# data2tablenew adds Bjørnøyrenna and builds the full captain-ready route table
 output3<-data2tablenew(xyl,vel,tidbjrenna,ntrawlbj,printmode,bottmode,zigzagout)
-                      # se info i data2tablenew.R
 tabdatax<-output3$tabdatax
 
 load(here::here('output','xytrawl.RData')) # trålposisjoner Eggakanten
@@ -51,13 +63,13 @@ ytrawl <- xytrawl[,2]
 xbott <- xtrawl
 ybott <- ytrawl
 lonlat<- xy2lb(xtrawl,ytrawl,lonm,latm)
-xtrawlout <- tabdatax$xtrawlout                 # trålposisjoner langs Egga-kanten
-ytrawlout <- tabdatax$ytrawlout                 # utenfor akustikkområdet
-dtrawlout <- tabdatax$dtrawlout                 # d = dybde
+xtrawlout <- tabdatax$xtrawlout                 # outlier Egga trawl positions (nmi)
+ytrawlout <- tabdatax$ytrawlout
+dtrawlout <- tabdatax$dtrawlout                 # their depths (m)
 
-xyl <- tabdatax$xyl               # oppdatert xyl inklusive outliers, eksklusive Tromsø
-x <- c(xtromso,xyl[,1],xtromso)   # utvider (xy) i (xyl) med Tromsø først
-y <- c(ytromso,xyl[,2],ytromso)   # og Tromsø sist
+xyl <- tabdatax$xyl               # updated xyl including outlier detours, excluding Tromsø
+x <- c(xtromso,xyl[,1],xtromso)   # prepend and append Tromsø
+y <- c(ytromso,xyl[,2],ytromso)
 
 # Total time (in hrs) for whole route, bottom trawl hauls inclusive
 tid <- sum(sqrt(diff(x)^2+diff(y)^2))/vel/24+((length(xtrawl)+ntrawlbj)*1.5)/24
@@ -67,30 +79,28 @@ plot(x,y,col="black",pch=16,cex=1,xlim=c(-120,220))
 lines(x,y,col="black")
 points(xtrawlout,ytrawlout,col="red",pch=16,cex=1)
 
-tx <- tabdatax              # utvariabel (liste) fra data2tablenew
-lon <- tx$lon               # kronologisk lon og lat for hele ruta
+tx <- tabdatax              # output list from data2tablenew
+lon <- tx$lon               # chronological longitude for full route
 lat <- tx$lat
-x <- tx$xyl                 # kronologsik x og y for hele ruta
+x <- tx$xyl
 y <- tx$y
-londeg <- tx$londeg         # heltallsverdi for lengdegrad (floor(lon))
-lonmin <- tx$lonmin         # heltallsverdi for breddegrad (floor(lat))
-latdeg <- tx$latdeg         # desimalminutter lengdegrad
-latmin <- tx$latmin         # desimalminutter btreddegrad
+londeg <- tx$londeg         # integer degrees of longitude (floor(lon))
+lonmin <- tx$lonmin         # decimal minutes of longitude
+latdeg <- tx$latdeg         # integer degrees of latitude
+latmin <- tx$latmin         # decimal minutes of latitude
 dyp <- tx$dyp
 
-xtrawlout <- tx$xtrawlout   # (xtrawlout,ytrawlout,dtrawlout):
-ytrawlout <- tx$ytrawlout   # posisjoner og dyp til Eggatråltrekk utenfor ac.omr
-dtrawlout <- tx$dtrawlout
-xcross <- tx$xcross         # (xcross,ycross) = punkt på toktruta uten outliers
-ycross <- tx$ycross         # som er nærmest (xtrawlout,ytrawlout)
-xbj <- tx$xbott             # (xbj,ybj) = bunntrålposisjoner Bjørnøyrenna
+xtrawlout <- tx$xtrawlout   # Egga trawl stations off the acoustic area (x nmi)
+ytrawlout <- tx$ytrawlout
+dtrawlout <- tx$dtrawlout   # their depths (m)
+xcross <- tx$xcross         # nearest point on main route for each outlier (nmi)
+ycross <- tx$ycross
+xbj <- tx$xbott             # Bjørnøyrenna bottom trawl positions (earth radians)
 ybj <- tx$ybott
 
-# finds transect index to inside bottom trawl, outside bottom trawl and turning points
-# trtype = 0) Tromsø, 1) turning points, 2) inside bottom trawl egga, 3) outside
-# bottom trawl egga, 4) bottom trawl Bear Island trench
-
-# Endelig toktrute med x, y og d i kronologisk l´rekkefølge
+# Assign point-type codes (trtype) and snap trawl positions to route:
+#   0=Tromsø, 1=acoustic turning point, 2=inlier trawl Egga,
+#   3=outlier trawl Egga, 4=trawl Bjørnøyrenna
 f <- 6400/1.852
 ntr <- length(lon)
 xytr <- lb2xy(lon,lat,lonm,latm)
@@ -98,20 +108,17 @@ xtr <- xytr[,1]
 ytr <- xytr[,2]
 dtr <- rep(0,ntr)
 
-# Finner korrekt indeks og (x,y,d) til bunntrålposisjoner langs Eggakanten
-# in: posisjoner innenfor akustikkområdet
-# out: posisjoner utenfor akustikkområdet
-neout <- length(xtrawlout)  # antall tråltrekk utenfor akustikkområdet
-nein <- length(xtrawl)      # totalt antall bunntråltrekk, justeres lenger ned
+neout <- length(xtrawlout)  # outlier (off-transect) trawl count
+nein <- length(xtrawl)      # total Egga trawl count (adjusted below)
 jtrawlout <- rep(0,neout)
-dtrawl = lbdsind[,3]        # dybde
-# Finner trålindeks til outliers
+dtrawl = lbdsind[,3]        # depth (m) for all Egga trawl stations
+# Match each outlier to its nearest route position
 for (j in 1:neout){
   dj <- (xtrawl-xtrawlout[j])^2 + (ytrawl-ytrawlout[j])^2
   jtrawlout[j] <- which(dj == min(dj))
 }
 dtrawlout <- dtrawl[jtrawlout]
-# Finner trålindeks til inliers
+# Inlier indices = all Egga trawl positions minus the outliers
 jtrawlin <- setdiff(union(1:nein,jtrawlout),intersect(1:nein,jtrawlout))
 xtrawlin <- xtrawl[jtrawlin]
 ytrawlin <- ytrawl[jtrawlin]
@@ -139,7 +146,8 @@ xtr[jtrin] = xtrawlin
 ytr[jtrin] = ytrawlin
 dtr[jtrin] = dtrawlin
 
-# Finner toktruteindeks jbj til bunntråltrekk i Bjørnøyrenna
+# Re-project Bjørnøyrenna trawl positions from local tangent (lat=70) to survey
+# tangent (lat=75) so they can be compared with xtr/ytr.
 lb <- xy2lb(xbj*f,ybj*f,lonm,70)
 xybj75 <- lb2xy(lb[,1],lb[,2],lonm,latm)
 xbj75 <- xybj75[,1]
@@ -221,27 +229,28 @@ enrunoutput <- list("x"=x,"y"=y,"tabdatax"=tabdatax,
 "zigzagout"=zigzagout)
 
 
-# Beregner tider og avstander og indekser for ulike punktkategorier
-ntr <- length(ltr)                  # antall rutepunkt tromsø-tromsø
-jtr <- union(j2,union(j3,j4))       # indeks til tråltrekk (j2 egga, j3 out, j4 bjrenna)
-trawl <- rep(0,ntr)                 # initiering trålindeksvektor
-trawl[jtr] <- 1                     # trålindeks
-xy <- lb2xy(ltr,btr,lonm,latm)      # beregner londeg og latdeg
-x <- xy[,1]       
+# Compute cumulative distances and times for the full route.
+# Each trawl haul adds 1.5 hours; sailing time = distance / vel.
+ntr <- length(ltr)
+jtr <- union(j2,union(j3,j4))       # all trawl station indices (Egga + Bjørnøyrenna)
+trawl <- rep(0,ntr)
+trawl[jtr] <- 1
+xy <- lb2xy(ltr,btr,lonm,latm)
+x <- xy[,1]
 y <- xy[,2]
-dist <- sqrt(diff(x)^2+diff(y)^2)   # avstand fra punkt til punkt
-dist <- c(0,dist)     
-distcum <- cumsum(dist)             # kumulative avstander forrige til aktuelt punkt
-trawlcum <- cumsum(trawl)           # vektor med kumulativt antall tråltrekk
-trawlhrcum <- trawlcum*1.5          # vektor med kumulativt antall tråltimer
-hrcum <- distcum/vel + trawlcum*1.5 # vektor med totalt kumulativt tidsforbruk i timer
-achrcum <- hrcum - trawlhrcum       # vektor med akustisk kumlativt tidsforbruk i timer
-hrj  <- diff(hrcum)                 # timeforbruk i seiletid (eks trål) fra punkt til punkt               
-hrj <- c(0,hrj)                     # legger til 0 timer i Tromsø
-distj <- diff(distcum)              # avstand fra punkt til punkt i nautiske mil
+dist <- sqrt(diff(x)^2+diff(y)^2)
+dist <- c(0,dist)
+distcum <- cumsum(dist)             # cumulative distance from Tromsø (nmi)
+trawlcum <- cumsum(trawl)           # cumulative trawl count
+trawlhrcum <- trawlcum*1.5          # cumulative trawl time (hr), 1.5 hr/haul
+hrcum <- distcum/vel + trawlcum*1.5 # total cumulative time (hr)
+achrcum <- hrcum - trawlhrcum       # acoustic-only cumulative time (hr)
+hrj  <- diff(hrcum)                 # time increment per segment (hr)
+hrj <- c(0,hrj)
+distj <- diff(distcum)              # distance increment per segment (nmi)
 distj <- c(0,distj)
 
-# Beregner tidsforbruk på ulike strekninger
+# Per-zone time breakdown
 soner <- c('Tromsø-lat 68','lat 68-70_5','lat 70_5-73_5','lat 73_5-76','lat 76-80','lat 80 - Bjrenna','Bjrenna','Bjrenna-Tromsø')
 hr <- c('hr','hr','hr','hr','hr','hr','hr','hr')
 tid1 <- hrcum[2] - hrcum[1]
@@ -264,7 +273,7 @@ tider <- c(tid1,tid2,tid3,tid4,tid5,tid6,tid7,tid8)
 sonetider <- data.frame(soner,c(tid1,tid2,tid3,tid4,tid5,tid6,tid7,tid8),hr)
 save(sonetider,file=here::here('output','sonetider.RData'))
 
-# hjelpevariable med tilpasset antall desimaler
+# Round output for readability in the captain's table
 lat <- round(btr*1000)/1000
 lon <- round(ltr*1000)/1000
 dist <- round(distcum*10)/10

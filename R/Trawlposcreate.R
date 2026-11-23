@@ -1,28 +1,21 @@
 Trawlposcreate <- function(ninstrat){
-# Beregner tilfeldige trålposisjoner fra pool av 192 Egganord-posisjoner
-
+# Draws random trawl station positions from a pool of 192 candidate EggaNord
+# positions, stratified by latitude band × depth band. Within each stratum a
+# simple random sample of size ninstrat[j] is drawn without replacement.
+#
 # INPUT
-# ninstrat = 1X15 vektor med antall posisjoner i stratum 1,2,...,15
-#   default: ninstrat = c(3, 10, 10, 3, 3, 10, 10, 3, 3, 13, 11, 3, 3, 6, 6, 0)
-#   strata avgrenset av breddegrader 68, 70.5, 73.5, 76 og 80 og
-#   dybder 400, 500, 700, 1000 og 1500.
-#   antall posisjoner: n = sum(ninstrat)
-#   fortløpende stratanummer som starter lengst nord og øst, går vestover før
-#   ny runde vestover fra neste (lavere) breddegrad.
-#   ingen trålposisjoner i stratum 16 (breddegrad 68-70.5, dyp 1000-1500 m)
+#   ninstrat : length-16 integer vector; number of stations to draw per stratum
+#     Default: c(3, 10, 10, 3, 3, 10, 10, 3, 3, 13, 11, 3, 3, 6, 6, 0)
+#     Strata are bounded by latitudes 68, 70.5, 73.5, 76, 80°N and
+#     depths 400, 500, 700, 1000, 1500 m. Stratum 16 (68–70.5°N, >1000 m)
+#     has no candidates and is always 0.
+#
+# OUTPUT (returned as list; xytrawl and lbdsind also saved to output/)
+#   xytrawl  : n×2 matrix; Cartesian coordinates (nmi) for each drawn station
+#   xydtrawl : n×3 matrix; xytrawl with depth column appended
+#   lbdsind  : n×5 matrix; columns lon, lat, depth (m), stratum, pool index
 
-# OUTPUT (vektorer)
-#  lon = desimal-lengdegrad
-#  lat = desimal-breddegrad
-#  dyp = dyp i meter
-#  strat = strata nummer (1-15)
-#  (xtrawl,ytrawl) = posisjoner i jordradianer, projeksjon til tangerings-
-#     plan med tangering jordkloden i lonm = 15 grader og latm = 75 grader
-#  lbdsind = nX5 matrise med kolonner lon, lat, dyp, strat, ind der
-#     ind er indeks til poolen med 192 stasjoner, lbdsind lagres på cat
-#  xytrawl = nX2 matrise med kartesiske koordinater (nm) for lon og lat
-
-# Laster data for pool av 192 utgangsposisjoner
+# Load pool of 192 candidate positions from data/eggadata.RData
 load(here::here('data', 'eggadata.RData'))
 eggalon<-eggadata$eggalon
 eggalat<-eggadata$eggalat
@@ -34,7 +27,6 @@ if (length(j705) > 0) {
   eggalat[j705[1]] = 70.5 - .0001
 }
 
-# eggalat[15] <- 70.5 - .0001 # 70.5 på grensa mellom hovedomr 1 og 2
 lonm <- 15
 latm <- 75
 
@@ -42,16 +34,15 @@ lbdsind <-c()
 aa<-array()
 bb<-array()
 
-# strataløkke
 for (jstrat in 1:15){
-    k <- which(eggastrat == jstrat)
+    k <- which(eggastrat == jstrat)   # pool indices for this stratum
     nk <- length(k)
     njstrat <- ninstrat[jstrat]
-    njstrat <- min(njstrat,nk)
+    njstrat <- min(njstrat,nk)        # never draw more than available
     ab <- sort(runif(nk),index.return=T)
     aa<-ab$x
-    bb<-ab$ix
-    indj <- k[bb[1:njstrat]]
+    bb<-ab$ix                         # random rank order within stratum
+    indj <- k[bb[1:njstrat]]          # selected pool indices
     lbdsind <- rbind(lbdsind,as.array(cbind(eggalon[indj], eggalat[indj], eggadyp[indj], eggastrat[indj], indj)))
 }
 colnames(lbdsind)<-c('eggalon','eggalat','eggadyp','eggastrat','indj')

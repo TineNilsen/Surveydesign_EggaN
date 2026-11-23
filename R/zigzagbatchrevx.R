@@ -1,24 +1,34 @@
 zigzagbatchrevx<- function(){
-# Beregner zigzag transekter for suksessive lat-intervaller
-# (68-70.5, 70.5-73.5, 73.5-76, 76-80)
-# Hvert intervall er utvidet med en halv breddegrad sørover og nordover for
-# å få inngangs- og utgangstransekt.
-
-# INPUT
-# dsnm = avstand mellom suksessive referansepunkt langs s-kurven
-# smode = 1) with straight line s-curve, 2) with 700m s-curve
-# dyext = extension of 700m curve in earth radians
-# dypmax = western depth constraint for zigzag
-
+# Generates acoustic zigzag transects for all four EggaNord latitude bands by
+# calling zigzagrevnewx() once per band. Parameters are loaded from output/
+# (written earlier by enruninput).
+#
+# Latitude bands (each extended slightly beyond its nominal range to produce
+# clean entry/exit transects at band boundaries):
+#   68–70.5°N, 70.5–73.5°N, 73.5–76°N, 76–80°N
+#
+# INPUT (loaded from output/*.RData)
+#   dsnm   : acoustic substratum spacing (nmi) per band
+#   dypmax : western depth limit (m) per band
+#   smode  : headline mode per band (1=straight, 2=follows 700m contour)
+#   dyext  : lat extension (earth radians) beyond band edge for transect ends
+#
 # OUTPUT
-# zigzagout (se nederst i skriptet)
+#   zigzagout : named list of transect results for all four bands; field naming
+#     convention — suffix denotes band start latitude (68, 705, 735, 76):
+#     xyc*    center depth (700m) reference curve
+#     xycl*/xycr*  left/right contour bounds
+#     xyzl*/xyzr*  left/right zigzag turning points
+#     xacstrat*/yacstrat*  per-substratum boundary polygons (Cartesian, earth radians)
+#     xyrnd*  random turning point within each substratum
+#     xyls*/xyrs*/xyln*/xyrn*  south/north corners of left/right survey boundary
 
 zigzagout<-list()
 
-load('dsnm.RData')
-load('dypmax.RData')
-load('smode.RData')
-load('dyext.RData')
+load(here::here('output', 'dsnm.RData'))
+load(here::here('output', 'dypmax.RData'))
+load(here::here('output', 'smode.RData'))
+load(here::here('output', 'dyext.RData'))
 dsnm68 <- dsnm[1]
 dsnm705 <- dsnm[2]
 dsnm735 <- dsnm[3]
@@ -140,10 +150,10 @@ xyrs76<-output$xyrs
 xyrn76<-output$xyrn
 njsub76 <- output$njsub
 
-# c = center depth (700m), z = zigzag, l = left, r = right,
-# acstrat = structure files with local zigzag strata coordinates,
-# rnd = random turning point in each local zigzag stratum
-# s = south, n = north, ex: xyrs68 is the point with lat =68 and dyp = 400
+# Assemble per-band results into zigzagout list.
+# Field prefix key: c=center(700m), z=zigzag, l=left, r=right, acstrat=substratum
+# polygons, rnd=random turning point, s=south, n=north.
+# Example: xyrs68 = right-side south corner of the 68°N band (lat≈68, depth≈400m).
 
 zigzagout$xyc68 <- cbind(xc68, yc68)
 zigzagout$xycl68 <- cbind(xcl68, ycl68)

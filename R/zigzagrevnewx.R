@@ -1,34 +1,50 @@
 zigzagrevnewx <- function(lat1,lat2,dsnm,dypmax,dyext,smode){
-# Calculates random zigzag for turning points at 400m and 1200m contour
-
-#   INPUT
-#   lat1 = minimum latitude in degrees
-#   lat2 = maximum latitude in degrees
-#   dsnm = distance in nm between succeeding ref.points
-#       along smoothed 700m transect as reference fors
-#       calculation of zigzag turning points
-#   dypmax = smoothed depth contour for western constraint
-#   dyext = extension of 700m curve, def. .035 jordradier
-#   smode = 1) linear, 2) curved for smoothed 700m head cuve
-
-#   OUTPUT
-#   (xc,yc) = equidistant ref.points along 700m contour
-#   (xcr-xcl,ycr-ycl) = lines perpendicular to (xc,yc),
-#           crosspoints with 400m and 1200m define zigzag turning points
-#   (xzl,yzl) = one of two clean zigzag transects
-#   (xzr,yzr) = two of two claen zigzag transects
-#   (xstrat,ystrat) = acoustic strata boundary points
-#       constrained by 400m, 1200m, lat1 and lat2
-#   (xacstrat(j).xs, yacstrat(j).ys) = substratum between
-#       succeeding zigzag turning points
-#   xyedge = (x,y) coordinates for N-S E-W edges (400,1200,lat1,lat2)
-#   xyls = (x,y) coordinates for south starting point, l-transect
-#   xyln = (x,y) coordinates for nort ending point, l-transect
-#   xyrs = (x,y) coordinates for south starting point, r-transect
-#   xyrn = (x,y) coordinates for nort ending point, r-transect
+# Generates a randomised equal-probability acoustic zigzag survey design for
+# one EggaNord latitude band [lat1, lat2].
+#
+# Algorithm:
+#   1. Load smoothed 400m/700m/1200m/1500m bathymetric contours (uvsmooth.RData).
+#   2. Extend all contours slightly south (by dyext) and north for clean transect
+#      entry and exit at the band boundaries.
+#   3. If smode==1, replace the 700m curve with a straight line.
+#   4. Parameterise equidistant reference points along the 700m curve (s-axis),
+#      spacing = dsnm nmi, with a uniform random phase shift.
+#   5. At each reference point compute the perpendicular to the 700m curve and
+#      find its intersections with the 400m contour (right/east turning points,
+#      xcr/ycr) and the 1200m/1500m contour (left/west, xcl/ycl).
+#   6. Interleave left/right turning points to build two complementary zigzag
+#      transects (xzl/yzl and xzr/yzr).
+#   7. For each zigzag lag call subxsys() to build the substratum polygon, then
+#      draw one random turning point within it.
+#
+# INPUT
+#   lat1, lat2 : southern and northern latitude limits (degrees)
+#   dsnm       : spacing between successive reference points (nmi)
+#   dypmax     : western depth boundary (1200 or 1500 m)
+#   dyext      : south/north extension beyond band edge (earth radians, def 0.035)
+#   smode      : 1 = straight headline; 2 = follows smoothed 700m contour
+#
+# OUTPUT (list)
+#   xc, yc        : equidistant reference points on 700m curve (earth radians)
+#   xcl/xcr, ycl/ycr : left (1200m) and right (400m) turning points (earth radians)
+#   xzl/yzl, xzr/yzr : two complementary zigzag transects (earth radians)
+#   xstrat, ystrat    : overall survey strata boundary (earth radians)
+#   xacstrat, yacstrat: list of per-substratum boundary polygons; each element
+#                       [[j]] is an n×2 matrix with columns (Cartesian, degrees)
+#   xrnd, yrnd        : random turning point in each substratum (earth radians)
+#   njsub             : number of waypoints per substratum
+#   xyedge, xyls, xyln, xyrs, xyrn : band-edge corner coordinates (earth radians)
 
 subxsys <- function(xcl,ycl,xcr,ycr,x4,y4,x12,y12,x15,y15,lat1,lat2,f,lonm,latm,dypmax,jstrat){
-# calculates (x,y) polygon defining each substrata in Egga area between lat1 and lat2
+# Builds the boundary polygon for acoustic substratum jstrat (the band between
+# zigzag turning points j and j+1). Clips the quadrilateral formed by
+# (xcl[j], xcr[j], xcr[j+1], xcl[j+1]) against the band's depth contours and
+# latitude limits. upmode flags the clipping case:
+#   0 = substratum crosses the southern band boundary (lat1)
+#   1 = substratum crosses the northern band boundary (lat2)
+#   2 = substratum is fully interior
+#   9 = substratum is fully outside [lat1,lat2] (clipped to zero area)
+# Returns ls/bs (decimal degrees) and xs/ys (earth radians) polygon vertices.
 
 loncllatcl <- xy2lb(xcl*f,ycl*f,lonm,latm)
 loncrlatcr <- xy2lb(xcr*f,ycr*f,lonm,latm)
@@ -482,8 +498,9 @@ return(lsbsxsys)
 }
   
 subab <- function(x,y,fac){
-# calculates mean weigted slope for a line perpendicular to a point
-# on a line between two sampling points
+# Computes the slope of the perpendicular to the 700m curve at a point
+# interpolated by fac between samples. Uses the average of the slopes
+# of the two adjacent segments, weighted by fac. Returns -1/b (perpendicular).
 blow <- (y[2] - y[1])/(x[2] - x[1])
 blow <- blow + (y[3]-y[2])/(x[3]-x[2])
 blow <- blow/2
@@ -496,8 +513,10 @@ return(b)
 }
 
 subxylat <- function(lat1,lat2,lonm,latm){
-# calculates coordinates for latitude curves at lat1 and lat2
-# along with regression parameters for lines between succeeding coordinates
+# Returns Cartesian coordinates (earth radians) and linear regression
+# parameters for the southern (lat1) and northern (lat2) latitude boundary
+# curves across the survey area (lon 0–20°E). Used to clip substrata at
+# band boundaries in subxsys() and to find the band entry/exit points.
 li <- seq(0,20,by=0.1)
 nli <- length(li)
 lonmdeg <- lonm
@@ -516,17 +535,16 @@ alat2 <- ylat2[1:(length(ylat2)-1)] - blat2*xlat2[1:(length(xlat2)-1)]
 return(list(xlat1,ylat1,alat1,blat1,xlat2,ylat2,alat2,blat2))
 }
 
+# --- Setup: load bathymetry, set projection, compute lat boundary curves ---
 load(here::here('data','uvsmooth.RData')) # smoothed depth contours from etopo2
 uvsmooth<-uvsmooth[[1]]
 
-lonm <- 15 # (lonm,latm) is intersection point between hyperplan
-latm <- 75 # and globe
-f <- 6400/1.852 # convertion factor from nm to earth radius scale
-ds <- dsnm/f # convertion from nm to earth radius scale
+lonm <- 15  # stereographic tangent-point longitude
+latm <- 75  # stereographic tangent-point latitude
+f <- 6400/1.852  # Earth radius in nmi; converts earth-radians ↔ nmi
+ds <- dsnm/f     # reference-point spacing in earth radians
 
-# coordinates for upper (lat2) and lower (lat1) latitude curves and
-# regression coefficients for lines between succsive coordinates
-# so = south, no = north, b = slope, a = intersect
+# so = south boundary (lat1), no = north boundary (lat2); b = slope, a = intercept
 multireturn <- subxylat(lat1,lat2,lonm,latm)
 
 xso<-multireturn[[1]]
@@ -685,7 +703,7 @@ lonlat <- xy2lb(x15*f,y15*f,lonm,latm)# converts from deg to earth radians
 lon15<-lonlat[,1]
 lat15<-lonlat[,2]
 
-# EXTENSION SOUTHWARDS FOR ENTRANCE TO STRATA
+# --- Extend contours south/north for clean band entry and exit ---
 j7s <- which(lat7 < lat1)# finds index to
 j7s <- j7s[length(j7s)]# southern 700m point
 b7s <- (y7[j7s]-y7[j7s-1])/(x7[j7s]-x7[j7s-1])# slope
@@ -813,7 +831,7 @@ for (j in 1:(n-1)){
 x15 <- x[setdiff(union(1:n,ind0),intersect(1:n,ind0))]
 y15 <- y[setdiff(union(1:n,ind0),intersect(1:n,ind0))]
 
-# RECALCULATES THE 700m CURVE TO A STRAIGHT LINE IF smode = 1
+# --- smode=1: replace 700m curve with straight line between band endpoints ---
 if (smode == 1){
     j7s <- which(lat7init < lat1)
     j7s <- j7s[length(j7s)]
@@ -841,7 +859,7 @@ lonlat <- xy2lb(x15*f,y15*f,lonm,latm)
 lon15<-lonlat[,1]
 lat15<-lonlat[,2]
 
-# REGRESSION COEFFS FOR 400, 700, 1200 AND 1500 CONTOURS
+# --- Linear regression coefficients for all depth contours (y = a + b*x) ---
 b4 <- diff(y4)/diff(x4)
 a4 <- y4[1:(length(y4)-1)] - b4*x4[1:(length(x4)-1)]
 b7 <- diff(y7)/diff(x7)
@@ -950,7 +968,7 @@ j12 <- which(y12 > ysw & y12 < ynw)
 xstrat <- c(x4[j4], rev(x12[j12]))
 ystrat <- c(y4[j4], rev(y12[j12]))
 
-# DEFINE s-AXIS ALONG 700M
+# --- Build s-axis: equidistant reference points along 700m curve ---
 d <- sqrt(diff(x7)^2 + diff(y7)^2)# dist between succeeding 700-points
 d7cum <-cumsum(d)# cumulative dist along 700m curve
 
@@ -966,7 +984,7 @@ j2 <- j2[length(j2)]
 dd2 <- sqrt((x2-x7[j2])^2 + (y2-y7[j2])^2)
 d2 <- d7cum[j2] + dd2
 
-# RANDOM START FOR EGGA ZIGZAG SUBSEGMENTS FOR ENTIRE EGGA AREA
+# Uniform random phase shift so each survey run uses a different starting offset.
 #rnd <- .5;
 rnd <- runif(1)
 #rnd <- 0.9972006  # 18 april 2025
@@ -979,8 +997,8 @@ ds2 <- 2*ds
 s <- c(min(s)-ds2, min(s)-ds,s, max(s)+ds, max(s)+ds2)
 ns <- length(s)
 
-# VARIABLES
-# c = center depth (700m), l = left zigzag start, r = right start
+# Allocate arrays for reference points (c), left turning points (l=1200m),
+# and right turning points (r=400m). l = left/west, r = right/east.
 xc <- array(0,c(ns,1))# x-coordinates s-ref points
 yc <- array(0,c(ns,1))# y-coordinates s-ref points
 xcl <- array(0,c(ns,1))# x-values to turning points for one of two zigzags
@@ -1026,7 +1044,8 @@ for (j in 1:ns){# zigzag loop
     ycr[j] <- yr[ind]
 }
 
-#  FINDS THE TWO ZIGZAG TRANSECTS
+# Interleave left and right turning points to form two complementary zigzags:
+# xzl starts west (1200m), xzr starts east (400m).
 xzl <- array(0,c(ns,1))
 yzl <- array(0,c(ns,1))
 xzr <- array(0,c(ns,1))
@@ -1047,7 +1066,8 @@ xrnd<- c()
 yrnd<- c()
 njsub <- c()
     
-# FINDS ONE RANDOM POINT FOR EACH ZIGZAG LAG
+# For each zigzag lag: build substratum polygon via subxsys(), then draw
+# one random point uniformly distributed within the polygon boundary.
 for (j in 1:(ns-1)){
   newmode <- 1
   xastrat<-data.frame(matrix(nrow=1,ncol=2))

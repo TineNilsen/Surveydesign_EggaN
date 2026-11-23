@@ -1,6 +1,11 @@
 substratcsvstore <- function(zigzagout) {
+# Writes per-latitude-band acoustic substratum boundary coordinates to CSV for
+# use in route planning and GIS. Column 2 of each xacstrat/yacstrat matrix
+# holds decimal-degree coordinates. NA rows (empty substrata) are dropped.
+# Output files: output/lonlat68.csv, lonlat705.csv, lonlat735.csv, lonlat76.csv
+# Each CSV has columns: lon (°), lat (°), substratum index.
 
-# 68 deg N
+# --- 68–70.5°N ---
 lon<-c()
 x <- zigzagout$xacstrat68
 n <- length(x)
@@ -23,7 +28,7 @@ lat <- as.matrix(lat)
 lonlat <- cbind(lon[,1],lat,lon[,2])
 write.csv(lonlat,here::here('output','lonlat68.csv'))
 
-# 70.5 deg N
+# --- 70.5–73.5°N ---
 lon<-c()
 x <- zigzagout$xacstrat705
 n <- length(x)
@@ -46,7 +51,7 @@ lat <- as.matrix(lat)
 lonlat <- cbind(lon[,1],lat,lon[,2])
 write.csv(lonlat,here::here('output','lonlat705.csv'))
 
-# 73.5 deg N
+# --- 73.5–76°N ---
 lon<-c()
 x <- zigzagout$xacstrat735
 n <- length(x)
@@ -69,7 +74,7 @@ lat <- as.matrix(lat)
 lonlat <- cbind(lon[,1],lat,lon[,2])
 write.csv(lonlat,here::here('output','lonlat735.csv'))
 
-# 76 deg N
+# --- 76–80°N ---
 lon<-c()
 x <- zigzagout$xacstrat76
 n <- length(x)

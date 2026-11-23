@@ -1,26 +1,30 @@
 zigzagrectxrev<-function(xpoly,ypoly,upoly,vpoly,urect,vrect,x0,y0,tet,vel,tid,ifig,ntrawl,bottmode,retur){
-# creates random zigzag with equal coverage probability along zigzag
-# transects as well as random bottom trawl positions along the transects
-# lonm = 15, latm = 70, radius = 20
-
+# Generates a random equal-coverage zigzag transect and bottom trawl positions
+# inside the Bjørnøyrenna survey polygon. The polygon is pre-rotated by angle
+# tet so its long axis aligns with the u-axis; all zigzag geometry is computed
+# in the (u,v) coordinate system and then rotated back.
+#
 # INPUT
-# (upoly,vpoly) = transformed original polygon (xpoly,ypoly), see
-#   zigzagrectopt.m, based on lonbjrenna.mat and latbjrenna.mat
-# (urect,vrect) = minimum enclosing rectangle to (up(oly,vpoly)
-# (x0,y0) = rotation point, see zigzagrectopt.m
-#    def: lon0=20,lat0=73, x0=0.025493035001616, y0=0.053404805973964
-# tet = optimum rotation angle, see zigzagrectopt.m
-#   def: (res=1deg, tet= 0.366519142918809)
-# vel = vessel velocity (default = 10);
-# tid = time parameter, close to available time in hour (default 50/sqrt(2))
-# ifig > 0: figure plot in figure(ifig), also plot in figure(ifig+1)
-# bottmode = 1) Alf, fixed number of trawl hauls, 2) elvar, equal coverage
-
-# OUTPUT
-# (xzig,yzig) = random zigzag cross points with study area border
-# (xbott,ybott) = random positions of bottom trawls
-# (xzb,yzb) = all positions of zigzag and bottom trawls in chron. order
-# indbott = index to xzb and yzb for bottom trawl stations
+#   xpoly, ypoly : original polygon vertices (earth radians)
+#   upoly, vpoly : polygon rotated by tet around (x0,y0)
+#   urect, vrect : bounding rectangle of the rotated polygon
+#   x0, y0       : rotation origin (earth radians); default lon=20°, lat=73°
+#   tet          : rotation angle (radians); default 0.3665 (≈21°)
+#   vel          : ship speed (knots); default 10
+#   tid          : available survey time (hours); controls transect spacing
+#   ifig         : if > 0, plot diagnostic figure
+#   ntrawl       : number of trawl hauls
+#   bottmode     : 1 = fixed haul count (random positions), 2 = equal coverage
+#   retur        : unused (reserved)
+#
+# OUTPUT (list)
+#   xbott, ybott : bottom trawl positions (earth radians)
+#   xzb, yzb     : all zigzag + trawl waypoints in chronological order
+#   indbott      : indices into xzb/yzb for the trawl stations
+#   uzb, vzb     : waypoints in rotated (u,v) coordinates
+#   urnd, vrnd   : equidistant zigzag turning points (u,v)
+#   tidac        : total acoustic travel time (hours)
+#   LBind        : n×3 matrix with lon, lat, type (1=zigzag, 2=trawl)
 
 library('pracma')
 nlayer <- c() # number of horizontal layers if bottmode = 2
@@ -52,7 +56,9 @@ vmin <- vrect[1]
 vmax <- vrect[3]
 Apolyu <- abs(polyarea(upoly,vpoly))
 
-# Determines u-interval, cc, between succeeding zigzag lags, units: knots, hr, nmi
+# Transect spacing cc: derived from available time and polygon dimensions.
+# Total track length = vel*tid; for a zigzag of width B, leg half-length H=Area/B,
+# and the spacing is cc = H / sqrt((vel*tid/f/B)^2 - 1).
 B <- umax-umin
 H <- Apolyu/B
 cc <- c(H/sqrt((((vel*tid)/f)/B)^2 - 1))

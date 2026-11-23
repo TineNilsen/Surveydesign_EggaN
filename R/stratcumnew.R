@@ -1,82 +1,25 @@
 stratcumnew <- function(zigzagout,xytrawl){
-# Fletter sammen all nødvendig sikksakk og trålposisjon data
-
-# INNPUTT
-# xytrawl = 97X2 matrise med posisjoner til 97 tråltrekk i jordradianer
-# zigzagout = strukturfil med feltene gjengitt i lista nedenfor,
-#   se innputt til zigzagx.m for nærmere forklaring.
-#   Eks: xyrnd68 angir de tilfeldig valgte vendepunktene i strata mellom
-#   breddegrad 68 og 70.5, med en tilfeldig posisjon innen hvert segment
-#   avgrenset av området mellom to påfølgende verdier av xycl68 og xycr68.
-#   Felt:
-
-    # xyc68
-    # xycl68
-    # xycr68
-    # xyzl68
-    # xyzr68
-    # xacstrat68
-    # yacstrat68
-    # xyrnd68
-    # xyls68
-    # xyrs68
-    # xyln68
-    # xyrn68
-    # xyc705
-    # xycl705
-    # xycr705
-    # xyzl705
-    # xyzr705
-    # xacstrat705
-    # yacstrat705
-    # xyrnd705
-    # xyls705
-    # xyrs705
-    # xyln705
-    # xyrn705
-    # xyc735
-    # xycl735
-    # xycr735
-    # xyzl735
-    # xyzr735
-    # xacstrat735
-    # yacstrat735
-    # xyrnd735
-    # xyls735
-    # xyrs735
-    # xyln735
-    # xyrn735
-    # xyc76
-    # xycl76
-    # xycr76
-    # xyzl76
-    # xyzr76
-    # xacstrat76
-    # yacstrat76
-    # xyrnd76
-    # xyls76
-    # xyrs76
-    # xyln76
-    # xyrn76
-
-# UTPUTT
-# strata = strukturfil med ordning av all stratainformasjon og med
-#   følgende felt som også er strukturfiler:
-
-#   strata.strat68l = strat68l;
-#   strata.strat68r = strat68r;
-#   strata.strat705l = strat705l;
-#   strata.strat705r = strat705r;
-#   strata.strat735l = strat735l;
-#   strata.strat735r = strat735r;
-#   strata.strat76l = strat76l;
-#   strata.strat76r = strat76r;
-
-#   Merk at l = left og r = right betegner om første sørligste sikksakk
-#   starter til venstre eller høyre
-
-# Eksempel
-# strat.strat68l =
+# Assembles per-substratum strata structures for all four EggaNord latitude
+# bands. For each band and each zigzag direction (left/right), it steps through
+# the acoustic substrata and records: southern/northern boundary points (xys,
+# xyn), the random acoustic turning point (xyrnd), and the trawl stations that
+# fall inside the substratum polygon (xyt, found via inpolygon).
+#
+# INPUT
+#   zigzagout : list from zigzagbatchrevx(); contains zigzag turning points,
+#               substratum boundary polygons, and random waypoints for each band
+#   xytrawl   : n×2 matrix; Cartesian trawl station coordinates (nmi)
+#
+# OUTPUT
+#   strata : list of 8 per-band/per-direction sublists (strat68l, strat68r,
+#            strat705l, strat705r, strat735l, strat735r, strat76l, strat76r).
+#            Each element [[j]] is a substratum record with fields:
+#              xys, xyn   : south/north boundary points (earth radians)
+#              xyrnd      : random acoustic turning point (earth radians)
+#              xyt        : trawl stations inside this substratum (earth radians)
+#              xs, ys     : substratum polygon vertices (earth radians)
+#              nj         : number of acoustic waypoints in substratum
+#            l = left (westward first transect), r = right (eastward first)
 
 #  1×8 struct array with geographical segment fields:
 #
@@ -90,16 +33,15 @@ stratcumnew <- function(zigzagout,xytrawl){
 load(here::here('data', 'uvsmooth.RData'))
 load(here::here('data', 'xiyi6880.RData'))
 
-begendmode <- 0 # dropper xytbegin og xytend seksjoner
+begendmode <- 0
 z <- zigzagout
 f <- 6400/1.852
-x97 <- xytrawl[,1]/f
+x97 <- xytrawl[,1]/f    # trawl positions in earth radians
 y97 <- xytrawl[,2]/f
 lonm <- 15
 latm <- 75
 
-#print('start 68 left')
-# 68-70.5 LEFT
+# --- 68–70.5°N LEFT (westward first transect) ---
 xyzl <- z$xyzl68
 xylrnd <- z$xyrnd68
 xyls <- z$xyls68
@@ -110,8 +52,8 @@ js1 <- jsin[1]-1
 js2 <- jsin[length(jsin)]
 jstrat <-seq(js1,js2)
 strat68l<-vector(mode = "list", length = length(jstrat))
-xysubs <- c() # possible additional poins in southern substratum
-xysubn <- c() # possible additional points in northern substratum
+xysubs <- c()
+xysubn <- c()
 for (js in 1:length(jstrat)) {
   k <- jstrat[js]
   xys <- xyzl[k,]
@@ -137,8 +79,7 @@ for (js in 1:length(jstrat)) {
   strat68l[[js]]$xyrnd <- xyrnd
 }
 
-#print('strat 68 right')
-# 68-70.5 RIGHT
+# --- 68–70.5°N RIGHT ---
 xyzr <- z$xyzr68
 xyrrnd <- z$xyrnd68
 xyrs <- z$xyrs68
@@ -174,8 +115,7 @@ for (js in 1:length(jstrat)){
   strat68r[[js]]$ys <- as.array(ys)
 }
 
-#print('strat 70.5 left')
-# 70.5-73.5 LEFT
+# --- 70.5–73.5°N LEFT ---
 xyzl <- z$xyzl705
 xylrnd <- z$xyrnd705
 xyls <- z$xyls705
@@ -211,8 +151,7 @@ for (js in 1:length(jstrat)){
   strat705l[[js]]$ys <- as.array(ys)
 }
 
-#print('strat 70.5 right')
-# 70.5-73.5 RIGHT
+# --- 70.5–73.5°N RIGHT ---
 xyzr <- z$xyzr705
 xyrrnd <- z$xyrnd705
 xyrs <- z$xyrs705
@@ -250,8 +189,7 @@ for (js in 1:length(jstrat)){
   strat705r[[js]]$ys <- as.array(ys)
 }
 
-#print('strat 73.5 left')
-# 73.5-76 LEFT
+# --- 73.5–76°N LEFT ---
 xyzl <- z$xyzl735
 xylrnd <- z$xyrnd735
 xyls <- z$xyls735
@@ -287,8 +225,7 @@ for (js in 1:length(jstrat)){
   strat735l[[js]]$ys <- as.array(ys)
 }
 
-#print('strat 73.5 right')
-# 73.5-76 RIGHT
+# --- 73.5–76°N RIGHT ---
 xyzr <- z$xyzr735
 xyrrnd <- z$xyrnd735
 xyrs <- z$xyrs735
@@ -324,8 +261,7 @@ for (js in 1:length(jstrat)){
   strat735r[[js]]$ys <-as.array(ys)
 }
 
-#print('strat 76 left')
-# 76-lat2 LEFT
+# --- 76–80°N LEFT ---
 xyzl <- z$xyzl76
 xylrnd <- z$xyrnd76
 xyls <- z$xyls76
@@ -364,8 +300,7 @@ for (js in 1:length(jstrat)){
   strat76l[[js]]$ys <- as.array(ys)
 }
 
-#print('strat 76 right')
-# 76-lat2 RIGHT
+# --- 76–80°N RIGHT ---
 xyzr <- z$xyzr76
 xyrrnd <- z$xyrnd76
 xyrs <- z$xyrs76

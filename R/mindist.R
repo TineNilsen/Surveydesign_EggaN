@@ -1,7 +1,21 @@
 mindist <- function(strata){
-# finds shortest track through all transect turning points
-# Result will depend on the random choice of left or right zigzag start in each 
-# of the 4 main lat-areas along Eggakanten (l = left/west, r = right/east)
+# Finds the shortest sailing track through all acoustic turning points and
+# trawl stations across the four EggaNord latitude bands.
+#
+# For each band a random binary draw (lr[i] > 0.5) selects whether the zigzag
+# starts on the left (west) or right (east) side. Within each acoustic
+# substratum, the optimal visit order for the turning points is found by:
+#   - exhaustive enumeration (indcreate) when m < 11 waypoints
+#   - simulated annealing (travsalesor19) when m >= 11 waypoints
+# Tromsø port coordinates are loaded but used only for travel-time estimation.
+#
+# INPUT
+#   strata : list from stratcumnew(); contains strat68l/r, strat705l/r, etc.
+#
+# OUTPUT
+#   xyl : n×3 matrix; columns x (nmi), y (nmi), band label (1–4).
+#         Band labels: 1=68–70.5°N, 2=70.5–73.5°N, 3=73.5–76°N, 4=76–80°N.
+#         The random left/right draw (lr) is saved to output/lr.csv.
 strat68l <- strata$strat68l     # output from stratcumnew.R for left zigzag in 68-70.5 area
 strat68r <- strata$strat68r
 strat705l <- strata$strat705l

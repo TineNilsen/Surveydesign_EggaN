@@ -3,6 +3,22 @@ title: "EggaNord Survey Route Generator"
 format: html
 ---
 
+## Install packages
+
+Install any required packages that are not already present. Skip this chunk if you
+are using `renv` and have already run `renv::restore()`.
+
+```{r}
+#| label: install
+#| message: false
+
+required <- c("here", "pracma")
+missing  <- required[!sapply(required, requireNamespace, quietly = TRUE)]
+if (length(missing) > 0) {
+  install.packages(missing, repos = "https://cran.r-project.org")
+}
+```
+
 ## Setup
 
 Load required packages and source all functions in dependency order.

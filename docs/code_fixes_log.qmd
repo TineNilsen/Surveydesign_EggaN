@@ -13,7 +13,7 @@ was changed.
 
 ---
 
-# Session 2026-11-23 — Stale code removal and bug fix
+# Session 2026-11-23 — Stale code removal and bug fixes
 
 ## Stale code removal
 
@@ -221,3 +221,37 @@ ytrawlout <- tabdatax$ytrawlout     # utenfor akustikkområdet
 ```
 
 Removed the trailing period. One character change.
+
+---
+
+## Bug fix: bare `load()` paths in `zigzagbatchrevx.R`
+
+**File:** `R/zigzagbatchrevx.R`, lines 18–21\
+**Status:** Fixed
+
+### What the bug was
+
+Four `load()` calls used bare filenames with no path:
+
+```r
+load('dsnm.RData')
+load('dypmax.RData')
+load('smode.RData')
+load('dyext.RData')
+```
+
+These files are written to the `output/` subdirectory by `enruninput.R` using
+`here::here('output', ...)`. With bare filenames, R searches the current working
+directory, which during a Quarto render is the project root — not `output/`. The
+result is a `cannot open the connection` error that halts rendering.
+
+### Fix applied
+
+```r
+load(here::here('output', 'dsnm.RData'))
+load(here::here('output', 'dypmax.RData'))
+load(here::here('output', 'smode.RData'))
+load(here::here('output', 'dyext.RData'))
+```
+
+Consistent with the `here::here()` convention used throughout all other scripts.

@@ -1,17 +1,28 @@
 data2tablenew <- function(xyl,vel,tidbj,ntrawlbj,printmode,bottmode,zigzagout){
-# Lager strukturvariabel med skippervennlige elementer for hele
-# Egganor toktet, inklusive avgang og ankomst Tromsø og inklusive Bjørnøyrenna.
-
-# INNPUTT
-# xyl = nx3 matrise med kronologisk toktrute fra mindist.m
-# vel = seilehastighet i knop (def: vel = 10)
-# tidbj = tilgjengelig seiletid (akustikktransekt) i Bjørnøyrenna
-# ntrawlbj = antall buntråltrekk i Bjørnøyrenna (tilleggstid: 1.5 hr/trekk)
-# printmode = 0) ingen ruteliste, 1) liste med hele toktruta
-
-# UTPUTT
-# tabdata = strukturfil basert på xyl
-# tabdatax = oppdatert strukturfil som tar med "outlier" tråltrekk
+# Builds the captain-friendly waypoint table for the full EggaNord survey,
+# including Tromsø departure/arrival and the Bjørnøyrenna leg. The function:
+#   1. Classifies Egga trawl stations as inliers (on acoustic transects) or
+#      outliers (off transects). Outliers get side-trip detours via subindout().
+#   2. Generates the Bjørnøyrenna zigzag + trawl positions via zigzagrectxrev().
+#   3. Assembles the full chronological route with lon/lat, depth, and
+#      point-type strings ("turning point", "bottom trawl", "random point").
+#
+# INPUT
+#   xyl       : n×3 matrix; Egga route waypoints (x nmi, y nmi, band 1–4)
+#   vel       : ship speed (knots)
+#   tidbj     : available acoustic survey time in Bjørnøyrenna (hours)
+#   ntrawlbj  : number of bottom trawl hauls in Bjørnøyrenna
+#   printmode : 0 = silent; 1 = print route table
+#   bottmode  : 1 = fixed trawl count; 2 = equal coverage (passed to zigzagrectxrev)
+#   zigzagout : list from zigzagbatchrevx()
+#
+# OUTPUT (list)
+#   tabdata  : initial route table (without detours)
+#   tabdatax : final route table including outlier detours and Bjørnøyrenna;
+#              fields: lon, lat, londeg, lonmin, latdeg, latmin, dyp,
+#                      trawlstring, pointmode, xyl, indrndx, indlat,
+#                      xtrawlout, ytrawlout, dtrawlout, xcross, ycross,
+#                      xbott, ybott
 
 load(here::here('output', 'lbdsind.RData'))
 load(here::here('output', 'xytrawl.RData'))
@@ -21,9 +32,9 @@ ytromso<-xylonlattromso$ytromso
 lontromso<-xylonlattromso$lontromso
 lattromso<-xylonlattromso$lattromso
 load(here::here('data', 'bjrennainput.RData'))
-# NB bjrennainput koordinater i jordradius enheter
+# bjrennainput coordinates are in earth radians (not nmi)
 bjrennainput<-bjrenna[[1]]
-f <- 6400/1.852 # faktor fra jordradius til nautiske mil
+f <- 6400/1.852
 
 xtrawl <- xytrawl[,1]
 ytrawl <- xytrawl[,2]
@@ -35,15 +46,14 @@ z <- zigzagout# se zigzagbatchrev
 lonm <- 15
 latm <- 75
 
-# tråldata
 fac <- 6400/1.852
-x97 <- xytrawl[,1]# trålposisjoner nm
-y97 <- xytrawl[,2]#     "-"
-l97 <- lbdsind[,1]# lengdegrad
-b97 <- lbdsind[,2]# breddegrad
-d97 <- lbdsind[,3]# dyp
+x97 <- xytrawl[,1]   # trawl x (nmi)
+y97 <- xytrawl[,2]   # trawl y (nmi)
+l97 <- lbdsind[,1]   # trawl longitude (°)
+b97 <- lbdsind[,2]   # trawl latitude (°)
+d97 <- lbdsind[,3]   # trawl depth (m)
 
-ntrawl <- length(x97)# antall tråltrekk totalt (Eggakanten)
+ntrawl <- length(x97)
 
 # UNORDERED INDEX FOR EGGA TRAWLS IN THE SUCCESSIVE TURNING POINT LOCATIONS
 indtrawl <- rep(0,ntrawl) # xyl-index for original trawlpositions
@@ -59,12 +69,12 @@ for (j in 1:ntrawl){
   }
 }
 
-# RANGING OF EGGA TRAWL POSITIONS AND IDENTIFICATION OF OUTLIERS
+# Identify outlier trawl stations: those whose minimum distance to any xyl
+# waypoint is non-zero (they don't coincide with any acoustic turning point).
 aabb <- sort(indtrawl,index.return=T)
 aa <- aabb$x
 bb <- aabb$ix
 indpos <- which(indtrawl > 0)
-# identifies Egga trawl locations outside the acoustic area
 jout <- setdiff(union(1:ntrawl,indpos),intersect(1:ntrawl,indpos))
 
 # OUTLIER ROUTE LOCATIONS, ROUTE INDEXING
@@ -187,7 +197,8 @@ if (length(jout) > 0){
   tabdatax$ycross <- ycross
 }
 
-# bjornoyrenna
+# --- Bjørnøyrenna leg ---
+# Generate zigzag transect and trawl positions for the Bear Island Trench area.
 xpoly <- bjrennainput$xpoly
 ypoly <- bjrennainput$ypoly
 upoly <- bjrennainput$upoly
@@ -219,6 +230,8 @@ bjstring <- c()
 bjstring[indbj==1]<-str1
 bjstring[indbj==2]<-str2
 
+# Bjørnøyrenna coords are computed at the local tangent point (lon=15, lat=70).
+# Re-project to the survey-wide tangent point (lon=15, lat=75) for consistency.
 lonlat <- xy2lb(xzb*f,yzb*f,15,70)
 
 lonzb<-lonlat[,1]

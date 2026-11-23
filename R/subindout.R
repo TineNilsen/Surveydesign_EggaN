@@ -1,15 +1,28 @@
 subindout <- function(xyl,xtrawl,ytrawl,xtrawlout,ytrawlout,dtrawlout,tabdata,q,xtromso,ytromso,zigzagout){
-# finner korteste veg fra sikksakktransektene til "outlier" trålposisjonene
-
-# INNPUTT
-# xyl = nX3 matrise med transektruta (x,y) i kolonne 1 og 2 (nmil)
-# (xtrawlout,ytrawlout) = "outlier" trålposisjoner
-
-# UTPUTT
-# indcross = indekser til xyl med posisjonen før "avstikker" til "outlier"
-# indcrossmode = 1) nytt avstikkerpunkt, 2) avstikkerpunkt = eksisterende
-#   vendepunkt
-# (xcross,ycross) = posisjoner på transekt for avstikker til outlier
+# Inserts detours to "outlier" trawl stations into the main sailing route.
+# Outlier stations are those that lie away from the acoustic transects and must
+# be visited via a short side-trip. For each outlier the function finds the
+# nearest point on the route — either a new perpendicular crossing point
+# (indcrossmode=1) or an existing turning point (indcrossmode=2) — then
+# splices an out-and-back detour into xyl and rebuilds the full tabdatax.
+#
+# INPUT
+#   xyl         : n×3 matrix; main route waypoints (x, y nmi, band label)
+#   xtrawl, ytrawl     : vectors; all in-track trawl station coordinates (nmi)
+#   xtrawlout, ytrawlout : vectors; outlier trawl station coordinates (nmi)
+#   dtrawlout   : vector; depths (m) of outlier trawl stations
+#   tabdata     : list; current route table (lon, lat, dyp, trawlstring, xyl, etc.)
+#   q           : matrix; random acoustic turning points (xyrnd across all bands)
+#   xtromso, ytromso : scalars; Tromsø port coordinates (nmi)
+#   zigzagout   : list from zigzagbatchrevx()
+#
+# OUTPUT (list)
+#   indcross     : insertion indices into xyl (one per outlier)
+#   indcrossmode : 1 = new perpendicular crossing point; 2 = existing turning point
+#   xcross, ycross : coordinates of the insertion points (nmi)
+#   tabdatax     : updated route table with detours spliced in
+#   xyl          : updated waypoint matrix
+#   dyp          : updated depth vector
 
 load(here::here('data', 'xylonlattromso.RData'))
 tabdatax<-c()
@@ -41,6 +54,7 @@ indold2 <- rep(0,n0)
 xcross <- rep(0,n0)
 ycross <- rep(0,n0)
 
+# Line parameters for each route segment: y = axyl + bxyl*x
 bxyl <- diff(y)/diff(x)
 axyl <- y[1:(length(y)-1)]-bxyl*x[1:(length(x)-1)]
 
@@ -48,9 +62,11 @@ for (j in 1:n0){
   dmin <- 1e6
   x0j <- x0[j]
   y0j <- y0[j]
+  # Perpendicular foot from outlier (x0j,y0j) onto each segment line
   t <- (bxyl*y0j - (1 + bxyl^2)*x[1:(length(x)-1)]+x0j - axyl*bxyl)/(1 + bxyl^2)
   xc <- x[1:(length(x)-1)]+t
   yc <- (axyl+bxyl*x[1:(length(x)-1)])+bxyl*t
+  # jneg: foot lies between the two segment endpoints (sign of both projections negative)
   jxsign = (xc-x[1:(length(x)-1)])*(xc-x[seq(2,length(x))]);
   jysign = (yc-y[1:(length(y)-1)])*(yc-y[seq(2,length(y))]);
   jneg <- which(jxsign<0 & jysign<0)
@@ -63,6 +79,7 @@ for (j in 1:n0){
     indj <- jneg[jmin]
     indmodej <- 1
   }
+  # Fallback: snap to the nearest existing turning point if closer than any foot
   dturn <- sqrt((x0j-x)^2 + (y0j-y)^2)
   jdturnmin <- which(dturn == min(dturn))
   jdturnmin <- jdturnmin[1]
@@ -81,6 +98,7 @@ for (j in 1:n0){
   indold1[j] <- indcross[j] + 1
 }
 
+# Sort outliers by their insertion position so splicing is order-consistent
 n <- dim(xyl)[1]
 aabb <- sort(indcross,index.return=T)
 aa<-aabb$x
@@ -136,11 +154,10 @@ bdeg <- floor(b)
 lmin <- (l-ldeg)*60
 bmin <- (b-bdeg)*60
 
-###
-
 z <- zigzagout
 
-# Finner oppdaterte xyl-indekser til ramdompunktene
+# Re-index random acoustic turning points to their new positions in the
+# updated xyl (after detour splicing may have shifted indices).
 dimq <- dim(q)
 lenq <- dimq[1]
 
@@ -160,7 +177,7 @@ indrndx <- sort(indrndx)
 
 indrndx <- indrndx[which(indrndx > 0)]
 
-# Finner oppdaterte xyl-indekser til tråltrekkene
+# Re-index in-track trawl stations to their new positions in the updated xyl.
 ntrawl <- length(xtrawl)
 indtrawlx <- rep(0,ntrawl)
 dtrawlx <- rep(1,ntrawl)
@@ -175,13 +192,14 @@ for (j in 1:ntrawl){
 }
 indtrawlx <- sort(indtrawlx)
 
-# Finner xyl-indekser til turningpunktene
+# Turning point indices = all xyl rows that are neither acoustic random points
+# nor trawl stations (complement of their union).
 n <- length(x)
 
 indturnx<-setdiff(union(1:n,union(indrndx, indtrawlx)),intersect(1:n,union(indrndx, indtrawlx)))
 indturnx <- indturnx[seq(2:(length(indturnx)-1))]
 
-##### Output som tidligere, men lagt til indrndx, indturnx og indtrawlx 26.10.2023
+# Build updated tabdatax: Tromsø prepended/appended, all indices updated.
 
 tabdatax$lon <- c(lontromso, l, lontromso)
 tabdatax$lat <- c(lattromso, b, lattromso)
