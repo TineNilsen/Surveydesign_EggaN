@@ -16,7 +16,6 @@ enruninput <- function(newmode){
   ntrawlbj <- 10  # antall tråltrekk i Bjørnøyrenna
   tidbjrenna <- 40  # tid til rådighet i timer for Bjørnøyrenna
   
-  # print(t(cbind(stratno,ninstrat)))
   no = newmode;
   if (no > 0) { print(t(cbind(stratno,ninstrat))) }
   while (no > 0){
@@ -32,7 +31,6 @@ enruninput <- function(newmode){
   }
   
   no = newmode;
-#  if (no > 0) { print(t(cbind(stratno,ninstrat))) }
   if (no > 0) { print(t(cbind(latomr,dsnm))) }
   while (no > 0){
     no <- readline('i hvilket breddegraomåde ønskes oppløsning dsnm forandret? (0 hvis ingen) ')
@@ -47,7 +45,6 @@ enruninput <- function(newmode){
   dsnm <- as.numeric(dsnm)
 
   no = newmode;
-#  if (no > 0) { print(t(cbind(stratno,ninstrat))) }
   if (no > 0) { print(t(cbind(latomr,dypmax))) }
   while (no > 0){
     no <- readline('i hvilket breddegraomåde ønskes dypmax forandret? (0 hvis ingen) ')
@@ -63,7 +60,6 @@ enruninput <- function(newmode){
   
   # smode = 1: rettlinja headline, 2: headline følger 700m dybdekontur
   no = newmode;
-#  if (no > 0) { print(t(cbind(stratno,ninstrat))) }
   if (no > 0) { print(t(cbind(latomr,smode))) }
   while (no > 0){
     no <- readline('i hvilket breddegraomåde ønskes smode forandret? (0 hvis ingen) ')
@@ -78,7 +74,6 @@ enruninput <- function(newmode){
   smode <- as.numeric(smode)
 
   no = newmode;
-#  if (no > 0) { print(t(cbind(stratno,ninstrat))) }
   if (no > 0) { print(t(cbind(kategori,katnum))) }
   while (no > 0){
     no <- readline('i hvilken kategori ønskes noe forandret? (0 hvis ingen) ')
@@ -112,13 +107,4 @@ enruninput <- function(newmode){
   inputout <- list("ninstrat"=ninstrat,"dsnm"=dsnm,"dypmax"=dypmax,"smode"=smode,"dyext"=dyext,"ntrawlbj"=ntrawlbj,"tidbjrenna"=tidbjrenna)
   return(inputout)
 }
-
-#  print(ninstrat)
-#  print(dsnm)
-#  print(dypmax)
-#  print(smode)
-#  print(vel)
-#  print(dyext)
-#  print(ntrawlbj)
-#  print(tidbjrenna)
 

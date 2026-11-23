@@ -14,7 +14,6 @@ slatm = sin(latm)
 
 rho = sqrt(xnm^2 + ynm^2);
 c = 2*asin(rho/R/2);
-c/pi*180
 cc = cos(c);
 sc = sin(c);
 arglat = cc*slatm + ynm*sc*clatm/rho;

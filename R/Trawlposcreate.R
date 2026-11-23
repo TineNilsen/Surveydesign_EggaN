@@ -67,31 +67,3 @@ save(lbdsind,file=here::here('output','lbdsind.RData'))
 output<-list("xytrawl"=xytrawl, "xydtrawl"=xydtrawl, "lbdsind"=lbdsind)
 return(output)
 }
-
-#rnd <- read.table('rand_trawlposcreate.txt')        
-# NB! 17 feb 2025 eggalat på 70.5 forandret til 70.51
-#j705 <- which(eggalat == 70.5)
-#eggalat[j705] <- 70.49
-#eggastrat[j705] <- 14
-# end 17 feb (kansellert)
-
-# 3 april 2025
-
-# 
-
-#cat <- setwd('your path') # assigns variable cat to current directory
-#cat <- setwd('~/OneDrive - Havforskningsinstituttet/Egganord-sør/Kode')
-
-#ab <- sort(rnd[1:nk,jstrat],index.return=T)    
-
-#    if(length(lbdsind)==0){
-#      lbdsind<-as.array(cbind(eggalon[indj], eggalat[indj], eggadyp[indj], eggastrat[indj], indj))    	
-#    }    else
-#    {
-
-#test 2 april 2025
-#ninstrat<-c(3, 10, 10, 3, 3, 10, 10, 3, 3, 13, 11, 3, 3, 6, 6, 0) 
-# ninstrat<-c(3, 10, 10, 3, 3, 10, 10, 3, 3, 14, 11, 3, 3, 6, 6, 0) 
-#lbdsind <- rbind(lbdsind,as.array(cbind(eggalon[15],eggalat[15],eggadyp[15],10,15)))
-# test end
-#xytrawl <- cbind(xtrawl ytrawl)

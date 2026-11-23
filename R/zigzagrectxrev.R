@@ -55,7 +55,6 @@ Apolyu <- abs(polyarea(upoly,vpoly))
 # Determines u-interval, cc, between succeeding zigzag lags, units: knots, hr, nmi
 B <- umax-umin
 H <- Apolyu/B
-#f <- 1
 cc <- c(H/sqrt((((vel*tid)/f)/B)^2 - 1))
 
 # (urnd,vrnd) equidistant zigzag points extending polygon at both ends
@@ -98,12 +97,8 @@ for (j in 1:(nrnd-1)){
   aa<-aa$x
   
   # (uc,vc) accumulates the cross points from zigzag leg to zigzag leg
-#  uc <- rbind(uc, aa)
-#  vc <- rbind(vc, v[k[bb]])
   uc <- c(uc, aa)
   vc <- c(vc, v[k[bb]])
-  #xc <- uc
-  #yc <- vc
   duj = urnd[j+1] - urnd[j]
   ubj <- urnd[j] + (facb + runif(length(trawlmode)))*duj
   vbj <- aj + bj*ubj
@@ -113,8 +108,6 @@ for (j in 1:(nrnd-1)){
 }
 xc <- uc
 yc <- vc
-
-#nzig <- (uc[length(uc)] - uc[1])/cc # number of zigzag legs
 
 # (ub,vb) determination when bottmode = 1
 # bottmode = 1 guarantees a predefined number of random traw locations
@@ -231,7 +224,6 @@ radius <- 20
 if (ifig > 0){
   # Figure plot with (u,v)-polygon, zigzags, trawl positions, entry (big red point)
   # and exit (big blue point)
-  #quartz()
   plot(upoly,vpoly,col='black',type="l",xlim=c(-85,85),ylim=c(-55,50),asp=1)
   polygon(urect,vrect,col = adjustcolor('blue',alpha.f=0.2))
   polygon(xpoly,ypoly,col = adjustcolor('blue',alpha.f=0.2))
@@ -239,8 +231,6 @@ if (ifig > 0){
   points(xzig,yzig,col='black',pch=16,cex=2,lwd=2)
   lines(xzig,yzig,col='black',type='l',lwd=2)
   points(xbott,ybott,col='red',pch=16,cex=2)
-  dv <- (vmax-vmin)/nlayer
-  col <- 'ybybybybybybybybybybyb'
 }
 
 # tidz = accumulated acoustic travel time
@@ -263,105 +253,3 @@ output<-list("tet"=tet,"xbott"=xbott,"ybott"=ybott,"xzb"=xzb,"yzb"=yzb,
 return(output)
 
 }
-
-####### Commented out for now:
-
-#tid = 40;
-#ntrawl<-10
-
-
-#setwd('~/OneDrive - Havforskningsinstituttet/EggaNord-sør/Kode')
-
-#load('bjrennainput.RData')
-#bjrenna<-bjrenna[[1]]
-#lonbjrenna<-bjrenna$lonbjrenna
-#latbjrenna<-bjrenna$latbjrenna
-#xpoly<-bjrenna$xpoly
-#ypoly<-bjrenna$ypoly
-#upoly<-bjrenna$upoly
-#vpoly<-bjrenna$vpoly
-#urect<-bjrenna$urect
-#vrect<-bjrenna$vrect
-#x0<-bjrenna$x0
-#y0<-bjrenna$y0
-#tet<-bjrenna$tet
-#trawlmode<-c(bjrenna$trawlmode)
-#nrow<-bjrenna$nrow
-#ncol<-bjrenna$ncol
-#vel<-bjrenna$vel
-
-#randinit <- read.table('rand_bjrennna_randinit.txt')
-#randtrawlmode <- read.table('rand_bjrennna_randtrawlmode.txt')
-#randbottm1drnd <- read.table('rand_bjrennna_randbottm1drnd.txt')
-#randbottm1single <- read.table('rand_bjrennna_randbottm1single.txt')
-#randbottm2ub0 <- read.table('rand_bjrennna_randbottm2ub0.txt')
-#ru <- read.table('rand_bjrennna_randru.txt')
-
-#randinit <- as.matrix(randinit)
-#randtrawlmode <- as.matrix(randtrawlmode)
-#randbottm1drnd <- as.matrix(randbottm1drnd)
-#randbottm1single <- as.matrix(randbottm1single)
-#randbottm2ub0 <- as.matrix(randbottm2ub0)
-#ru <- as.matrix(ru)
-
-#cat = cd;
-#catmap =  '/users/alfhar/Desktop/alf/map/m_map/';
-
-#upoly <- t(upoly)
-#vpoly <- t(vpoly)
-
-# # f <- 6400/1.852
-# #load '/Users/alfhar/Desktop/alf/tokt/eggasor2018/lonbjrenna'
-# #load '/Users/alfhar/Desktop/alf/tokt/eggasor2018/latbjrenna'
-# lonlat<- xy2lb(xbott*f,ybott*f,lonm,latm)
-# lonbott<-lonlat[,1]
-# latbott<-lonlat[,2]
-# lonlat<- xy2lb(xzig*f,yzig*f,lonm,latm)
-# lonzig<-lonlat[,1]
-# latzig<-lonlat[,2]
-
-# lonlat <- xy2lb(xpoly*f,ypoly*f,lonm,latm)
-# lonpoly<-lonlat[,1]
-# latpoly<-lonlat[,2]
-# #figure(15);hold on;plot(lonbott,latbott,'.r','markersize',20);plot(lonzig,latzig,'k');
-# #plot(xpoly/f,ypoly/f,'k');
-# #figure(15);plot([lonpoly;lonpoly(1)],[latpoly;latpoly(1)],'k','linewidth',2);
-
-# #cd(cat);
-# d <- sum(sqrt(diff(xzig)^2+diff(yzig)^2));
-# dcum <- sum(d[1:2:length(sqrt)])
-# dcum <- sum(d[c(1,length(d),by=2)])*facnm
-# fprintf('%f\n',dcum)
-
-
-
-#             for j = 1:trawlmode
-#                 patch([umin umax umax umin],...
-#                     vmin+[(j-1)*dv (j-1)*dv j*dv j*dv],...
-#                     'k','facecolor',col(j),'facealpha',.2);
-#             end
-
-#           axis([umin umax vmin vmax])
-
-# (ub,vb) accumulates randomly distributed bottom trawl locations
-# along zigzag transects, one random point per equidistant interval
-#duj <- urnd[j+1]-urnd[j]
-#ubj <- urnd[j] + (facb + runif(nlayer)/nlayer)*duj
-#vbj <- aj + bj*ubj
-#ub <- c(ub, ubj)
-#vb <- c(vb, vbj)
-
-#dev.new()
-#quartz()
-#dev.new()
-#plot(upoly,vpoly,col='black',type='l',asp=1)
-#points(uzig,vzig,col='black',pch=16,cex=2)
-#lines(uzig,vzig,col='black',lwd=2)
-#lines(urnd,vrnd,col="blue")
-#points(ub,vb,col='red',pch=16,cex=2)
-
-# (uzig,vzig) = zigzag transect within polygon including possible
-# random bottom trawl positions
-#uzig <- uc
-#vzig <- vc
-

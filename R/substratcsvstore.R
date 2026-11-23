@@ -7,7 +7,6 @@ n <- length(x)
 for (j in 1:n) {
   lj <- as.matrix(x[[j]][,2])
   nj <- length(lj)
-  jvec <- repmat(j,length(lj),1)
   lon <- rbind(lon,cbind(lj,repmat(j,nj,1)))
 }
 jok <- which(is.na(lon[,1])==0)
@@ -23,7 +22,6 @@ lat = lat[jok,]
 lat <- as.matrix(lat)
 lonlat <- cbind(lon[,1],lat,lon[,2])
 write.csv(lonlat,here::here('output','lonlat68.csv'))
-#return(lonlat)
 
 # 70.5 deg N
 lon<-c()
@@ -32,7 +30,6 @@ n <- length(x)
 for (j in 1:n) {
   lj <- as.matrix(x[[j]][,2])
   nj <- length(lj)
-  jvec <- repmat(j,length(lj),1)
   lon <- rbind(lon,cbind(lj,repmat(j,nj,1)))
 }
 jok <- which(is.na(lon[,1])==0)
@@ -48,7 +45,6 @@ lat = lat[jok,]
 lat <- as.matrix(lat)
 lonlat <- cbind(lon[,1],lat,lon[,2])
 write.csv(lonlat,here::here('output','lonlat705.csv'))
-#return(lonlat)
 
 # 73.5 deg N
 lon<-c()
@@ -57,7 +53,6 @@ n <- length(x)
 for (j in 1:n) {
   lj <- as.matrix(x[[j]][,2])
   nj <- length(lj)
-  jvec <- repmat(j,length(lj),1)
   lon <- rbind(lon,cbind(lj,repmat(j,nj,1)))
 }
 jok <- which(is.na(lon[,1])==0)
@@ -73,7 +68,6 @@ lat = lat[jok,]
 lat <- as.matrix(lat)
 lonlat <- cbind(lon[,1],lat,lon[,2])
 write.csv(lonlat,here::here('output','lonlat735.csv'))
-#return(lonlat)
 
 # 76 deg N
 lon<-c()
@@ -82,7 +76,6 @@ n <- length(x)
 for (j in 1:n) {
   lj <- as.matrix(x[[j]][,2])
   nj <- length(lj)
-  jvec <- repmat(j,length(lj),1)
   lon <- rbind(lon,cbind(lj,repmat(j,nj,1)))
 }
 jok <- which(is.na(lon[,1])==0)
@@ -98,7 +91,6 @@ lat = lat[jok,]
 lat <- as.matrix(lat)
 lonlat <- cbind(lon[,1],lat,lon[,2])
 write.csv(lonlat,here::here('output','lonlat76.csv'))
-#return(lonlat)
 }
 
 

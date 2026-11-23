@@ -28,7 +28,7 @@ The design randomises:
 
 ```
 Surveydesign_EggaN25/
-├── run_survey.R          # Entry point — run this to generate a survey
+├── run_survey.qmd        # Entry point — run this to generate a survey
 ├── DESCRIPTION           # Package metadata (name, author, dependencies)
 ├── LICENSE               # MIT licence
 ├── renv.lock             # Locked package versions (see Section 4)
@@ -82,23 +82,17 @@ Surveydesign_EggaN25/
 
 ### Quick start
 
-Open `Surveydesign_EggaN25` in Positron or RStudio (the `.Rproj` file), then run:
-
-```r
-source("run_survey.R")
-```
-
-Or from the terminal:
+Open `Surveydesign_EggaN25` in Positron or RStudio (the `.Rproj` file) and run the chunks in `run_survey.qmd` interactively, or render the whole file:
 
 ```bash
-Rscript run_survey.R
+quarto render run_survey.qmd
 ```
 
-This generates a complete randomised survey route and writes all output files to `output/`.
+This generates a complete randomised survey route, writes all output files to `output/`, and produces an HTML record of the run.
 
 ### Interactive mode
 
-To adjust survey parameters interactively (number of trawl stations per stratum, ship speed, depth limits, etc.), set `newmode = 1` in `run_survey.R`:
+To adjust survey parameters interactively (number of trawl stations per stratum, ship speed, depth limits, etc.), change `newmode` to `1` in the **Run survey design** chunk of `run_survey.qmd`:
 
 ```r
 enrunelvarfinal(newmode = 1)
@@ -106,7 +100,7 @@ enrunelvarfinal(newmode = 1)
 
 You will be prompted for each parameter, with defaults shown.
 
-### What `run_survey.R` does
+### What `run_survey.qmd` does
 
 1. Loads the `here` and `pracma` libraries
 2. Sources all functions in `R/` in dependency order

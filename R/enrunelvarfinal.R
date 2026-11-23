@@ -6,11 +6,7 @@ enrunelvarfinal <- function(newmode){
   
 library('pracma')
 
-#setwd('~/OneDrive - Havforskningsinstituttet/EggaNord-sør/R_eggaN')
-# All functions are sourced by run_survey.R — no source() calls needed here.
-
 bottmode <- 1               # Alf metode for valg av bunntrålposisjoner i Bjrenna
-#newmode <- 1                # 0) default, 1) legg inn nye verdier
 inputout <- enruninput(newmode) # input som fremgår nedenfor:
 load(here::here('output','ninstrat.RData'))   # antall tråltrekk pr. Egga-stratum
 load(here::here('output','dsnm.RData'))       # oppløsning i nmi i 4 hovedområder langs Eggakanten
@@ -38,7 +34,6 @@ xytrawl<-output1$xytrawl        # ntrawl X 2 matrise med x og y i kol. 1 og 2
 xydtrawl <- output1$xydtrawl    # ntrawl X 3 matrise, kol: x,y,dyp
 lbdsind<-output1$lbdsind        # ntrawl X 5 matrise, kol: lon,lat,dyp,strat,eggaind
 zigzagout<-zigzagbatchrevx()    # se info i zigzagbatchrevx.R
-#new 1 line
 substratcsvstore(zigzagout)
 strata <-stratcumnew(zigzagout,xytrawl) # se info i stratcumnew.R
 
@@ -57,7 +52,7 @@ xbott <- xtrawl
 ybott <- ytrawl
 lonlat<- xy2lb(xtrawl,ytrawl,lonm,latm)
 xtrawlout <- tabdatax$xtrawlout                 # trålposisjoner langs Egga-kanten
-ytrawlout <- tabdatax$ytrawlout.                # utenfor akustikkområdet
+ytrawlout <- tabdatax$ytrawlout                 # utenfor akustikkområdet
 dtrawlout <- tabdatax$dtrawlout                 # d = dybde
 
 xyl <- tabdatax$xyl               # oppdatert xyl inklusive outliers, eksklusive Tromsø
@@ -219,7 +214,6 @@ write.csv(j4,       file.path(op,'j4.csv'))
 
 saveRDS(zigzagout,file=here::here('output','zigzagout.RData'))
 saveRDS(strata,   file=here::here('output','strata.RData'))
-#zigzagout <- readRDS('zigzagout.RData')
 
 enrunoutput <- list("x"=x,"y"=y,"tabdatax"=tabdatax,
 "trtype"=trtype,"j0"=j0,"j1"=j1,"j2"=j2,"j3"=j3,"j4"=j4,"xytrawl"=xytrawl,
@@ -298,177 +292,3 @@ print(c(dyext,ntrawlbj,inputout$tidbjrenna))
 
 return(enrunoutput)
 }
-
-# RESTEN AV SKRIPTET: KUN KOMMENTARFELT 
-
-# find
-
-#sluttmode <- 1;  # 8.2.2025
-# finner ikke ut av denne
-#if (sluttmode >0){
-  
-  
-  # Removes wrong overlaps, indnew takes out the correct indices
-  
-#  indoverlap = 0
-  
-#  if (indoverlap > 0){
-#    n <- length(x)
-#    xy <- x + 500*y      # reduces 2D to 1D problem
-#    xyu <- unique(xy)    # the unique xy-value
-#    nu  <- length(xyu)   # nu < n if there are overlaps
-#    nou <- rep(1,nu)     # number of overlaps for each unique xy-value
-#    for (j in 1:nu){
-#      indj <- which(xy == xyu[j])
-#      nou[j] <- length(indj)
-#    }
-#    j2 <- which(nou > 1)
-#    nj2 <- length(j2)
-#    if (nj2>0){
-      #  j12 <- cbind(rep(1,nj2),rep(1,nj2))  # (nj2,2) matrix with indices to duplicate (x,y)
-#      j12 <- cbind(rep(1,nj2),rep(1,nj2))  # (nj2,2) matrix with indices to duplicate (x,y)
-#      for (j in 1:nj2){
-#        indj2 <- which(xy == xyu[j2[j]])
-#        j12[j,] <- indj2
-#      }
-#    }
-#    jout <- which(diff(t(j12)) > 2)  # finds which duplicates that deviate by more than 2 indices
-#    jout <- j12[jout,2]              # picks out the last duplicate index as outlier
-#    indnew <- setdiff(1:n,jout)      # makes new correct indices with corrct duplicates
-#    indnew <- append(indnew,n)       # the last Tromso value is an excuse and must be re-inset
-#    x <- x[indnew]
-#    y <- y[indnew]
-#  }
-  #indnew
-  # end sluttmode. 8.2.2025
-#}
-
-#print(inputout)
-#print(zigzagout$xyrn76)
-#dum <- btr[which(abs(btr-70.5)<-.01)|abs(btr-73.5)<.01|abs(btr-76)<.01]
-#dum <- btr[which(abs(btr-70.5)<.01|abs(btr-73.5)<.01|abs(btr-76)<.01)]
-
-#rutetabell
-#sonetider
-#return(zigzagout)
-
-
-#jtout2in <- rep(0,length(indtrawl))
-#for (j in 1:length(indtrawl)){
-#   dj <- sqrt((xtrawl-xtp[j])^2 + (ytrawl-ytp[j])^2)
-#    k <- which(dj == min(dj))
-#    jtout2in[j] <- k
-#}
-
-#plot.new()
-#quartz(ifig)
-#ifig <- 1
-#quartz()
-#dev.new()
-
-#enrunoutput <- list("x"=x,"y"=y,"indturnbott"=indturnbott,"tabdatax"=tabdatax)
-#enrunoutput <- list("x"=x,"y"=y,"indnew"=indnew,"indturnbott"=indturnbott,"tabdatax"=tabdatax)
-
-#tabdatax <- enrunoutput$tabdatax
-
-#le <- lbdsind[,1]
-#be <- lbdsind[,2]
-
-#xtrawlout <- xtrawl[jtrawlout]
-#ytrawlout <- ytrawl[jtrawlout]
-
-#depth <- rep(0,ntr)
-#depth[jtrawlin] = dtrawlin
-#indout = dat.indout;
-
-
-#print(cbind(ltr,btr,dtr,trtype))
-
-
-#sonetider <- cbind(as.matrix(soner),as.matrix(tider))
-#rutetabell <- cbind(latdec,londec,dyp,trawl,distj,distcum,tidj,tidcum)
-
-#for (j in 1:nsim){
-#ninstrat<-c(3, 10, 10, 3, 3, 10, 10, 3, 3, 13, 11, 3, 3, 6, 6, 0)
-
-# ifig=1
-
-#vel = 10;
-#tidbj = 40;
-#ntrawlbj = 10;
-
-
-#print(colnames(zigzagout$xacstrat68[[1]]))
-# xold <- x
-# yold <- y
-
-
-# dat <- tabdata
-# indtrawl <- dat$indtrawl
-# indtrawlpos <- dat$indtrawlpos
-# xtp <- xyl[indtrawl,1]
-# ytp <- xyl[indtrawl,2]
-
-# identifies indices to x and y to bottom trawl (2) and turning points (1)
-#indturnbott <- rep(1,length(x))
-#x97 <- xtrawl
-#y97 <- ytrawl
-#fac <- 1
-#for (j in 1:ntrawl){
-#  dj <- sqrt((x-x97[j]*fac)^2 + (y-y97[j]*fac)^2)
-#  k <- which(dj == min(dj))
-#  indturnbott[k] = 2
-#}
-
-#lb <- xy2lb(xbott*fac,ybott*fac,lonm,70)
-#lonbott = lb[,1]
-#latbott = lb[,2]
-
-#xybott75 = lb2xy(lonbott,latbott,lonm,latm)
-#xbj <- xybott75[,1]
-#ybj <- xybott75[,2]
-
-#for (j in 1:ntrawlbj){
-#  dj <- sqrt((x-xbj[j])^2 + (y-ybj[j])^2)
-#  k <- which(dj == min(dj))
-#  indturnbott[k] = 2
-#}
-
-#ltrawl<-lonlat[,1]
-#btrawl<-lonlat[,2] 
-
-#xylnew <- tabdatax$xyl  # justert matrise med toktruteposisjoner (x,y), inklusive outliers
-#xylnew[1,]<-c(xtromso,ytromso,NA)               # legger til Tromsø først i xylnew
-#xylnew[dim(xylnew)[1],]<-c(xtromso,ytromso,NA)  # legger til Tromsø sist i xylnew
-
-#x <- c(xtromso,tabdatax$xyl[,1],xtromso)
-#y <- c(ytromso,tabdatax$xyl[,2],ytromso)
-
-# enrunoutput <- list("x"=x,"y"=y,"indturnbott"=indturnbott,"tabdatax"=tabdatax,
-# "trtype"=trtype,"j0"=j0,"j1"=j1,"j2"=j2,"j3"=j3,"j4"=j4,"xytrawl"=xytrawl,
-# "xydtrawl"=xydtrawl,"lbdsind"=lbdsind,"xtr"=xtr,"ytr"=ytr,"dtr"=dtr,
-# "zigzagout"=zigzagout)
-
-# trawlstring <- tx$trawlstring
-# outformat <- tx$outformat
-# outprint <- tx$outprint
-# xyl <- tx$xyl
-# indrndx <- tx$indrndx
-# indtrawlx <- tx$indtrawlx
-# indturnx <- tx$indturnx
-# indout <- tx$indout
-# indoutmode <- tx$indoutmode
-
-# pointmode <- tx$pointmode
-# indlat <- tx$indlat
-
-# write.csv(trawlstring,'trawlstring.csv')
-# write.csv(outformat,'outformat.csv')
-# write.csv(outprint,'outprint.csv')
-# write.csv(indrndx,'indrndx.csv')
-# write.csv(indtrawlx,'indtrawlx.csv')
-# write.csv(indturnx,'indturnx.csv')
-# write.csv(indout,'indout.csv')
-# write.csv(indoutmode,'indoutmode.csv')
-# write.csv(pointmode,'pointmode.csv')
-# write.csv(indlat,'indlat.csv')

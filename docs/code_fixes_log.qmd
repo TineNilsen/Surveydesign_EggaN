@@ -1,0 +1,223 @@
+---
+title: "Code Fixes Log — EggaNord Survey Design"
+format:
+  pdf:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+---
+
+This document records code corrections and improvements made to the EggaNord survey
+design package (`R/`). Each entry gives the file, the nature of the problem, and what
+was changed.
+
+---
+
+# Session 2026-11-23 — Stale code removal and bug fix
+
+## Stale code removal
+
+All 15 R scripts in `R/` were reviewed. The following categories were removed:
+
+- Commented-out code blocks (dead alternatives, old MATLAB-style logic)
+- Debug print and timing instrumentation (`starttime`/`endtime`/`timem11`, `#pause`, `Sys.sleep`)
+- Unused variable assignments (dot-notation MATLAB artefacts, dead intermediate variables)
+- Duplicate variable initialisations
+- Date/progress comments embedded in code
+- Large commented blocks outside the closing `}` of each function
+
+### `lb2xy.R`
+
+Removed two commented-out alternative return statements:
+
+```r
+# removed: #lb2xy=c(xnm,ynm)
+# removed: #lb2xy=cbind(xnm,ynm)
+```
+
+### `xy2lb.R`
+
+Removed an unused calculated value that was immediately overwritten on the next line:
+
+```r
+# removed: c/pi*180
+```
+
+### `enruninput.R`
+
+Removed four commented-out `print()` calls (one before each of the four parameter
+input loops for `dsnm`, `dypmax`, `smode`, and `katnum`), and a trailing commented
+block of `print()` statements after the closing brace.
+
+### `Trawlposcreate.R`
+
+Removed the entire commented block after the function body (~28 lines): old test data
+reads (`read.table`), date notes, and legacy variable assignments.
+
+### `zigzagbatchrevx.R`
+
+Removed three `rm(output)` calls between successive calls to `zigzagrevnewx()`.
+
+**Note:** The bare `load('dsnm.RData')` calls at lines 18–21 (no `here::here()`) are a
+potential path bug flagged for separate inspection; they were not changed here.
+
+### `travsalex.R`
+
+- Removed commented example/setup block inside `travsalesor19()` (~12 lines of `#n<-m+2`, `#x<-xy[,1]`, etc.)
+- Removed duplicate `t = t0;` immediately overwritten by `t = t0*tfac;`
+
+### `stratcumnew.R`
+
+Removed the debug `print('before for loop')` statement and a 514-line commented block
+after `return(strata)`.
+
+### `mindist.R`
+
+| Item removed | Location |
+|---|---|
+| Unused `col` variable | Top of function |
+| Commented alternative `lr` values | Inside `if (lrmode > 0)` |
+| Commented `lr <- read.table(...)` | Inside `if (lrmode > 0)` |
+| Duplicate `tfac`, `it1`, `it2` | Lines 40–42 (duplicated 10 lines later) |
+| `indmod68/705/735/76` variables | Only referenced in commented-out code |
+| 4× `starttime`/`endtime`/`timem11` pairs | Inside each lat-area loop |
+| `#pause` | End of 73.5–76°N loop |
+| `#if (indmod76 == 1){` | Before 76–80°N loop |
+| 75-line commented block | After `return(xyl)` |
+
+### `subindout.R`
+
+| Item removed | Description |
+|---|---|
+| `#lo`, `#la`, `#dd` | Commented-out alternatives immediately below active assignments |
+| `# xyl <- tabdata$xyl` | Duplicate commented assignment |
+| `#xcross`, `#ycross`, `#indold2`, `#indold1` | Commented vector initialisations |
+| `#xyl <- tabdata$xyl` | Stale commented line before `n <- dim(xyl)[1]` |
+| `#if jcmode(j) == 1` / `#end` | MATLAB comment fragments |
+| `#snew[[j]]$s <- ...` / `#dnew[[j]]$d <- ...` | Commented-out alternatives |
+| `#if jcmode(j) == 2` block | MATLAB dead block (4 lines) |
+| `# 31.01.2025: rbind -> cbind` | Date progress comment |
+| Commented `rbind` alternatives | Inside `for (j in 1:n0)` and after |
+| `#Obs følgende linjer skøytet...` | Date/authorship comment |
+| `#for (j in 1:length(q)){` | Commented alternative loop |
+| `#    pause` | MATLAB pause artefact |
+| `#indturnx <- setxor(...)` | Commented alternative computation |
+| MATLAB `outformat`/`outprint` stubs | End of output block |
+
+### `zigzagrectxrev.R`
+
+| Item removed | Description |
+|---|---|
+| `#f <- 1` | Commented alternative |
+| `#uc <- rbind(...)` / `#vc <- rbind(...)` | Commented-out alternatives |
+| `#xc <- uc` / `#yc <- vc` | Commented dead assignments |
+| `#nzig <- (uc[...]...` | Commented variable never used |
+| `#quartz()` | Commented plot call |
+| `dv <- (vmax-vmin)/nlayer` | Unused computation inside `if (ifig > 0)` |
+| `col <- 'ybybybybyb...'` | Unused variable inside `if (ifig > 0)` |
+| 101-line commented block | After `return(output)` |
+
+### `data2tablenew.R`
+
+| Item removed | Description |
+|---|---|
+| `# test 24 feb 2025` block | Date comment + 2 commented test lines |
+| `#Sys.sleep(5)` | Debug pause |
+| `#dyptrawl = lbdsind(bb(indpos),3);` | MATLAB artefact comment |
+| `#    [indout,...]` | MATLAB call stub comment |
+| `tabdatax.dyp <- dyp` | Dot-notation dead assignment (MATLAB artefact) |
+| `tabdatax.trawlstring <- trawlstring` | Dot-notation dead assignment |
+| `#if length(jout) > 0` / `#end` | MATLAB comment fragments |
+| `trawlmode`, `nrow`, `ncol` | Loaded from `bjrennainput` but only used in a commented-out call |
+| Commented old `zigzagrectxrev` call | Superseded by the active call below it |
+| `xzig`, `yzig`, `uzig`, `vzig` | Extracted from output but never used |
+| Duplicate `lonlat`/`lonzb`/`latzb` computation | Lines 233–235 recomputed identically at lines 250–253 |
+| Duplicate `bjstring <- c()` | Defined then immediately redefined |
+| `#pointmode[which(trawlstring == "bottom trawl ")] <- 2` | Commented trailing-space variant |
+| `#tabdatax.indtrawlx` / `#tabdatax.indturnx` | MATLAB dot-notation stubs |
+| 38-line commented block | After `return(output)` |
+
+### `substratcsvstore.R`
+
+- Removed 4× `jvec <- repmat(j,length(lj),1)` — `jvec` assigned but never read
+  (`repmat(j,nj,1)` on the next line is used instead)
+- Removed 4× `#return(lonlat)` — commented return stubs
+
+### `enrunelvarfinal.R`
+
+| Item removed | Description |
+|---|---|
+| `#setwd(...)` | Commented legacy path |
+| `#newmode <- 1` | Commented alternative |
+| `#new 1 line` | Temporary change-tracking comment |
+| `#zigzagout <- readRDS(...)` | Commented load alternative |
+| 174-line commented block | After `return(enrunoutput)` |
+
+### `zigzagrevnewx.R`
+
+- Removed 15-line commented `d12`/`d15` monotonicity-filter block (superseded by the
+  smoothed contour data approach)
+- Removed non-smoothed contour `read.csv` comments and `# cancel adjustment` note
+  around the `lola400mono` assignment
+- Removed 162-line commented block after `return` (old `setwd`, legacy `load` calls,
+  MATLAB translation notes)
+
+---
+
+## Bug fix: `NULL` y-coordinates for outlier trawl positions
+
+**File:** `R/enrunelvarfinal.R`, line 55\
+**Status:** Fixed
+
+### What the bug was
+
+```r
+# Before (bug):
+ytrawlout <- tabdatax$ytrawlout.    # utenfor akustikkområdet
+```
+
+The trailing period makes R attempt to access the list field `ytrawlout.` (with a
+literal dot as part of the name). No such field exists in `tabdatax` — the correct
+field name is `ytrawlout`. R does not throw an error; `$` with a non-existent name
+returns `NULL` silently.
+
+The x-counterpart on the previous line was correct:
+
+```r
+xtrawlout <- tabdatax$xtrawlout     # fetched correctly
+ytrawlout <- tabdatax$ytrawlout.    # returns NULL — bug
+```
+
+### Consequences
+
+`ytrawlout` being `NULL` had two downstream effects:
+
+1. **Silent plot failure.** The scatter plot of outlier trawl positions (line 68):
+
+   ```r
+   points(xtrawlout, ytrawlout, col="red", pch=16, cex=1)
+   ```
+
+   produces no red points — the outlier positions are invisible on the route map
+   without an error or warning.
+
+2. **Wrong route indices for outlier trawl stations.** The nearest-point search
+   (lines 110–117) computes squared distance as:
+
+   ```r
+   dj <- (xtrawl - xtrawlout[j])^2 + (ytrawl - ytrawlout[j])^2
+   ```
+
+   With `ytrawlout` being `NULL`, `ytrawlout[j]` is also `NULL`, so the y-component
+   is dropped from the distance calculation entirely. The search finds the route point
+   with the nearest *x-coordinate only*, not the nearest position in 2D. This assigns
+   the wrong insertion points for outlier stations in the final waypoint table.
+
+### Fix applied
+
+```r
+# After (fix):
+ytrawlout <- tabdatax$ytrawlout     # utenfor akustikkområdet
+```
+
+Removed the trailing period. One character change.

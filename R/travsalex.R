@@ -109,31 +109,8 @@ list(indnew = indnew)
 
 
 travsalesor19<-function(n,x,y,tfac,it1,it2,t0){
-#n<-m+2
-#x<-xy[,1]
-#y<-xy[,2]
-
 
 ifast = 1
-#tfac <- 2
-#it1 <- 1
-#it2 <- 500
-
-
-#input<-read.matrix("randomlocsPigghaa.txt",header=TRUE)
-#n <- dim(input)[1]
-#x <- runif(n)
-#y <- runif(n)
-
-
-#x <- runif(n)
-#y <- runif(n)
-
-
-#n <- length(x)
-#x <- input[,1]
-#y <- input[,2]
-#n = length(x)
 
 if (it1==1) {
   t0 = init(x,y,n,tfac)
@@ -144,7 +121,6 @@ ind = 1:n;
 ind1 = ind;
 ind2 = c(ind, ind);
 
-t = t0;
 t = t0*tfac;
 nsuccmax = 100;
 nitmax = 1000;

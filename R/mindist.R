@@ -11,8 +11,6 @@ strat735r <- strata$strat735r
 strat76l <- strata$strat76l
 strat76r <- strata$strat76r
 
-col <- c('red','blue','red','blue','red','blue','red','blue','red','blue','red','blue','red','blue')
-
 # LEFT
 load(here::here('data', 'xylonlattromso.RData'))
 xtromso<-xylonlattromso$xtromso
@@ -24,35 +22,23 @@ mth <- 11
 lrmode <- 1
 if (lrmode > 0){
   lr <- runif(4)
-  #lr <- c(0.8841530,.4176522,.9782218,.6929884)
-  #lr <- c(0.8785498, 0.2750236, 0.07498896, 0.1187721) # test 18 april 2025
-  #lr[4] = .9
-  #lr <- c(.2, .2, .2, .2)
   lr1 <- lr[1]
   lr2 <- lr[2]
   lr3 <- lr[3]
   lr4 <- lr[4]
   print(lr)
   write.csv(lr,here::here('output','lr.csv'))
-  #lr <- read.table('rand_mindist_lrrand.txt')
 }
 
-tfac <- 2;
-it1 <- 1;
-it2 <- 500;
+tfac <- 2
+it1 <- 1
+it2 <- 500
 t0 <- 0
 
 # ONE RANDOM ACOUSTIC RANDOM POINT PER EGGA ZIGZAG SUBSTRATUM
 nrnd <- 1
 
 fac <- 6400/1.852
-indmod68 <- 1
-indmod705 <- 1
-indmod735 <- 1
-indmod76 <- 1
-tfac <- 2
-it1 <- 1
-it2 <- 500
 
 # 68 - 70.5 DEG NORTH
 s <- strat68l
@@ -76,7 +62,6 @@ for (j in 1:n){
   m <- siz[1]
   ind <- seq(1,m)
   if (m < mth & m > 0 ){
-    starttime<-Sys.time()
     ind <- indcreate(m)
     ind<-as.matrix(ind)
     sizind <-dim(ind)
@@ -99,8 +84,6 @@ for (j in 1:n){
     if (j > 1){
       xyl <- rbind(xyl, cbind(x[seq(2,length(x))], y[seq(2,length(y))], rep(1,length(x[seq(2,length(x))]))))
     }
-    endtime<-Sys.time()
-    timem11<-endtime-starttime
   }
     
   if (m > mth-1){
@@ -140,7 +123,6 @@ for (j in 1:n){
   m <- siz[1]
   ind <- seq(1,m)
   if (m < mth & m > 0){
-    starttime<-Sys.time()
     ind <- indcreate(m)
     ind<-as.matrix(ind,nrow=dim(ind)[1],ncol=dim(ind)[2])
     sizind <- dim(ind)
@@ -151,7 +133,7 @@ for (j in 1:n){
       } else{
     x <- rbind(xys[1]*rep(1,nind), matrix(xj[ind],nrow=dim(ind)[1],ncol=dim(ind)[2]), xyn[1]*rep(1,nind))
     y <- rbind(xys[2]*rep(1,nind), matrix(yj[ind],nrow=dim(ind)[1],ncol=dim(ind)[2]), xyn[2]*rep(1,nind))
-    }    
+    }
     d <- colSums(sqrt(diff(x)^2 + diff(y)^2))
     jd <- which(d == min(d))
     jd <- jd[1]
@@ -163,8 +145,6 @@ for (j in 1:n){
     if (j > 1){
       xyl <- rbind(xyl, cbind(x[seq(2,length(x))], y[seq(2,length(y))], rep(2,length(x[seq(2,length(x))]))))
     }
-    endtime<-Sys.time()
-    timem11<-endtime-starttime
   }
   if (m > mth-1){
     print('Travelling Salesman')
@@ -203,10 +183,9 @@ for (j in 1:n){
   m <- siz[1]
   ind <- seq(1,m)
   if (m < mth & m > 0 ){
-  	starttime<-Sys.time()
     ind <- indcreate(m)
     ind<-as.matrix(ind)
-    sizind <-dim(ind)        
+    sizind <-dim(ind)
     nind <- sizind[2]
     if (m==2){
       x <- rbind(xys[1]*rep(1,nind), cbind(xj,rev(xj)), xyn[1]*rep(1,nind))
@@ -219,15 +198,13 @@ for (j in 1:n){
     jd <- which(d == min(d))
     jd <- jd[1]
     x <- x[,jd]
-    y <- y[,jd] 
+    y <- y[,jd]
     if (j == 1){
         xyl <- rbind(xyl, cbind(x, y, rep(3,length(x))))
     }
     if (j > 1){
         xyl <- rbind(xyl, cbind(x[seq(2,length(x))], y[seq(2,length(x))], rep(3,length(x[seq(2,length(x))]))))
     }
-    endtime<-Sys.time()
-    timem11<-endtime-starttime
   }
     
   if (m > mth-1){
@@ -247,7 +224,6 @@ for (j in 1:n){
     dim(col3) <- c(2,1)
     xyl <- rbind(xyl,col1,col2,col3)
   }
- #pause
 }
 
 
@@ -259,7 +235,6 @@ if (lr[4] > .5){
 
 n <- length(s)
 
-#if (indmod76 == 1){
 for (j in 1:n){
   xylj <- s[[j]]$xyt
   xylj <- rbind(xylj, (s[[j]]$xyrnd)*nrnd)*fac
@@ -271,7 +246,6 @@ for (j in 1:n){
   m <- siz[1]
   ind <- seq(1,m)
   if (m < mth & m > 0 ){
-    starttime<-Sys.time()
     ind <- indcreate(m)
     ind<-as.matrix(ind)
     sizind <-dim(ind)
@@ -294,8 +268,6 @@ for (j in 1:n){
     if (j > 1){
         xyl <- rbind(xyl, cbind(x[seq(2,length(x))],y[seq(2,length(x))], rep(4,length(x[seq(2,length(x))]))))
     }
-    endtime<-Sys.time()
-    timem11=endtime-starttime
   }
   if (m > mth-1){
     xy <- rbind(as.vector(xys),cbind(xj, yj),as.vector(xyn))
@@ -327,79 +299,4 @@ totaltid <- tid_tromso_egga + tid + tid_egga_tromso + 6.06
 
 return(xyl)
 }
-
-
-#if (indmod68 == 2){
-#  xy <- c()
-#  for (j in 1:n){
-#    xyj <- rbind(s[[j]]$xyt,s[[j]]$xyrnd,s[[j]]$xyn)
-#    xy <- rbind(xy, xyj)
-#  }
-#  xy <- rbind(s[[1]]$xys, xy)*fac
-#  siz <- dim(xy)
-#  m <- siz[1]
-#  print('Travelling Salesman')
-#  outputlist <- travsalesor19(m,xy[,1],xy[,2],tfac,it1,it2,t0)
-#  ind<-outputlist$ind
-#  xyj <- cbind(xy[ind,], rep(1,length(ind)))
-#  xyl <- rbind(xyl, xyj)
-#}
-
-#if (indmod705 == 2){
-#  xy <- c()
-#  for (j in 1:n){
-#    xyj <- cbind(s[[j]]$xyt,s[[j]]$xyrnd,s[[j]]$xyn)
-#    xy <- rbind(xy, xyj)
-#  }
-#  xy <- cbind(s[[1]]$xys, xy)*fac
-#  siz <- dim(xy)
-#  m <- siz[1]
-#  print('Travelling Salesman')
-#  outputlist <- travsalesor19(m,xy[,1],xy[,2],tfac,it1,it2,t0)
-#  indz-outputlist$ind
-#  xyj <- cbind(xy[ind,], rep(2,length(ind)))
-#  xyl <- rbind(xyl, xyj)
-#}
-
-#if (indmod735 == 2){
-#  xy <- c()
-#  for (j in 1:n){
-    #'strat68'
-    #j
-#    xyj <- rbind(s[[j]]$xyt,s[[j]]$xyrnd,s[[j]]$xyn)
-#    xy <- rbind(xy, xyj)
-#  }
-#  xy <- rbind(s[[1]]$xys, xy)*fac
-#  siz <- dim(xy)
-#  m <- siz[1]
-#  print('Travelling Salesman')
-#  outputlist <- travsalesor19(m,xy[,1],xy[,2],tfac,it1,it2,t0)
-#  ind<-outputlist$ind
-#  xyj <- cbind(xy[ind,], rep(3,length(ind)))
-#  xyl <- rbind(xyl, xyj)
-#}
-
-#if (indmod76 == 2){
-#  xy <- c()
-#  for (j in 1:n){
-    #'strat68'
-    #j
-#    xyj <- rbind(s[[j]]$xyt, s[[j]]$xyrnd, s[[j]]$xyn)
-#    xy <- rbind(xy, xyj)
-#  }
-#  xy <- rbind(s[[1]]$xys, xy)*fac
-#  siz <- dim(xy)
-#  m <- siz[1]
-#  print('Travelling Salesman')
-#  outputlist <- travsalesor19(m,xy[,1],xy[,2],tfac,it1,it2,t0)
-#  ind<-outputlist$ind
-#  xyj <- cbind(xy[ind,], rep(4,length(ind)))
-#  xyl <- rbind(xyl, xyj)
-#}
-
-#if (indmod68 == 1){
-
-
-#jin <- which(abs(xyl[,1]) < 1000)
-#xyl <- xyl[jin,]
 

@@ -1,17 +1,19 @@
-# run_survey.R
-# Entry point for the EggaNord randomised survey route generator.
-#
-# Usage:
-#   Open this project in Positron / RStudio and run this file, or:
-#   Rscript run_survey.R
-#
-# newmode = 0  : use all default parameter values (non-interactive)
-# newmode = 1  : interactive prompts to adjust parameters before running
+---
+title: "EggaNord Survey Route Generator"
+format: html
+---
+
+## Setup
+
+Load required packages and source all functions in dependency order.
+
+```{r}
+#| label: setup
+#| message: false
 
 library(here)
 library(pracma)
 
-# Source all functions in dependency order
 source(here("R", "lb2xy.R"))
 source(here("R", "xy2lb.R"))
 source(here("R", "enruninput.R"))
@@ -28,10 +30,15 @@ source(here("R", "data2tablenew.R"))
 source(here("R", "substratcsvstore.R"))
 source(here("R", "acstrat2csv.R"))
 source(here("R", "enrunelvarfinal.R"))
+```
 
-# Ensure output directory exists
+## Run survey design
+
+Set `newmode = 0` for default parameters, or `newmode = 1` for interactive prompts.
+
+```{r}
+#| label: run
+
 dir.create(here("output"), showWarnings = FALSE)
-
-# Run the survey design
-# Set newmode = 1 to interactively adjust strata counts, dsnm, dypmax, etc.
 enrunelvarfinal(newmode = 0)
+```

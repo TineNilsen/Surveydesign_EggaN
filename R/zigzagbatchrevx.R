@@ -59,7 +59,6 @@ xyrs68<-output$xyrs
 xyrn68<-output$xyrn
 njsub68 <- output$njsub
 
-rm(output)
 lat1 <- 70.5-.0
 lat2 <- 73.5+.0
 output <- zigzagrevnewx(lat1,lat2,dsnm705,dypmax705,dyext,smode705)
@@ -87,7 +86,6 @@ xyrs705<-output$xyrs
 xyrn705<-output$xyrn
 njsub705 <- output$njsub
 
-rm(output)
 lat1 <- 73.5-.0
 lat2 <- 76+.0
 output <- zigzagrevnewx(lat1,lat2,dsnm735,dypmax735,dyext,smode735)
@@ -115,7 +113,6 @@ xyrs735<-output$xyrs
 xyrn735<-output$xyrn
 njsub735 <- output$njsub
 
-rm(output)
 lat1 <- 76-.0
 lat2 <- 80+.0
 output <- zigzagrevnewx(lat1,lat2,dsnm76,dypmax76,dyext,smode76)
