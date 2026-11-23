@@ -1,0 +1,16 @@
+# R session artefacts
+.RData
+.Rhistory
+.Rproj.user/
+
+# renv (lock file is tracked; cache and library are not)
+renv/library/
+renv/local/
+renv/staging/
+renv/python/
+
+# Generated outputs (re-created by running run_survey.R)
+output/
+
+# macOS
+.DS_Store

@@ -1,0 +1,275 @@
+---
+title: "EggaNord Survey Design — Project Setup"
+author: "Tine Nilsen, Institute of Marine Research"
+date: today
+format:
+  pdf:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    geometry: margin=2.5cm
+    fontsize: 11pt
+    colorlinks: true
+---
+
+## Overview
+
+This document describes the structure, tools, and workflow for the **EggaNord randomised survey route generator** (`Surveydesign_EggaN25`). The project generates a combined acoustic and bottom-trawl survey route along Eggakanten (the Norwegian shelf edge, 68–80°N) and Bjørnøyrenna (the Bear Island Trench), departing and returning to Tromsø.
+
+The design randomises:
+
+- **Acoustic transect** turning points, snapped to smoothed 400 m and 1200/1500 m bathymetric contours with a random phase shift
+- **Trawl station positions**, drawn randomly from 192 candidate positions across 16 strata (latitude × depth band)
+- **Route order**, optimised by simulated annealing to minimise total sailing distance
+
+---
+
+## Folder structure
+
+```
+Surveydesign_EggaN25/
+├── run_survey.R          # Entry point — run this to generate a survey
+├── DESCRIPTION           # Package metadata (name, author, dependencies)
+├── LICENSE               # MIT licence
+├── renv.lock             # Locked package versions (see Section 4)
+├── Surveydesign_EggaN.Rproj
+│
+├── R/                    # All R source functions
+│   ├── enrunelvarfinal.R     # Master pipeline function
+│   ├── enruninput.R          # Interactive parameter input
+│   ├── Trawlposcreate.R      # Random trawl station selection
+│   ├── zigzagbatchrevx.R     # Zigzag driver (all 4 latitude bands)
+│   ├── zigzagrevnewx.R       # Zigzag for one latitude band
+│   ├── stratcumnew.R         # Strata + trawl position assembly
+│   ├── mindist.R             # Shortest-route assembly (TSP)
+│   ├── travsalex.R           # Simulated annealing solver
+│   ├── indcreate.R           # Index permutation helper (TSP)
+│   ├── subindout.R           # Detour routing to outlier trawls
+│   ├── zigzagrectxrev.R      # Bjørnøyrenna rectangular zigzag
+│   ├── data2tablenew.R       # Captain-friendly waypoint table
+│   ├── substratcsvstore.R    # Per-zone acoustic substratum CSVs
+│   ├── acstrat2csv.R         # Acoustic substratum polygon export
+│   ├── lb2xy.R               # Geographic → Cartesian conversion
+│   └── xy2lb.R               # Cartesian → geographic conversion
+│
+├── data/                 # Static input files (never written by R)
+│   ├── eggadata.RData        # 192 candidate trawl positions
+│   ├── uvsmooth.RData        # Smoothed bathymetric contour vectors
+│   ├── xylonlattromso.RData  # Tromsø port coordinates
+│   ├── bjrennainput.RData    # Bjørnøyrenna survey polygon
+│   ├── xiyi6880.RData        # Latitude-band boundary coordinates
+│   ├── lola400x.csv          # 400 m contour (lon/lat)
+│   ├── lonlat1200annanew.csv # 1200 m contour
+│   ├── lonlat1500annanew.csv # 1500 m contour
+│   └── ...                   # Additional contour and boundary files
+│
+├── output/               # Generated files (written during a run)
+│   ├── zigzagout.RData       # Full zigzag result object
+│   ├── rutetabell.csv        # Final waypoint table (captain's route)
+│   ├── lonlat68.csv          # Acoustic substratum, 68°N band
+│   ├── lonlat705.csv         # Acoustic substratum, 70.5°N band
+│   └── ...                   # All other generated CSVs and RData files
+│
+├── docs/                 # Documentation
+│   └── project_setup.pdf     # This document
+│
+└── archive/              # Older versions and legacy MATLAB files
+```
+
+---
+
+## Running the project
+
+### Quick start
+
+Open `Surveydesign_EggaN25` in Positron or RStudio (the `.Rproj` file), then run:
+
+```r
+source("run_survey.R")
+```
+
+Or from the terminal:
+
+```bash
+Rscript run_survey.R
+```
+
+This generates a complete randomised survey route and writes all output files to `output/`.
+
+### Interactive mode
+
+To adjust survey parameters interactively (number of trawl stations per stratum, ship speed, depth limits, etc.), set `newmode = 1` in `run_survey.R`:
+
+```r
+enrunelvarfinal(newmode = 1)
+```
+
+You will be prompted for each parameter, with defaults shown.
+
+### What `run_survey.R` does
+
+1. Loads the `here` and `pracma` libraries
+2. Sources all functions in `R/` in dependency order
+3. Creates `output/` if it does not exist
+4. Calls `enrunelvarfinal(newmode = 0)` which runs the full pipeline
+
+### Pipeline stages
+
+| Stage | Function | Output |
+|-------|----------|--------|
+| 1 | `enruninput` | Parameter RData files in `output/` |
+| 2 | `Trawlposcreate` | `xytrawl.RData`, `lbdsind.RData` |
+| 3 | `zigzagbatchrevx` | Zigzag transects for all 4 latitude bands |
+| 4 | `substratcsvstore` | Per-zone acoustic substratum CSVs |
+| 5 | `stratcumnew` | Assembled strata object |
+| 6 | `mindist` | Shortest route via simulated annealing |
+| 7 | `data2tablenew` | Captain's waypoint table with Bjørnøyrenna |
+| 8 | Classify waypoints | `pointmode`, `trawlstring` assignments |
+| 9 | Write output | `rutetabell.csv`, `zigzagout.RData`, all CSVs |
+
+---
+
+## The `here` package
+
+### What problem it solves
+
+R scripts traditionally use relative file paths:
+
+```r
+load("data/eggadata.RData")
+```
+
+This only works when R's working directory is the project root. If a script is run from a different location, sourced from another script, or the project is moved to a new machine, the path breaks.
+
+The `here` package solves this by **always constructing paths relative to the project root**, regardless of where R's working directory is set.
+
+### How it works
+
+When `here::here()` is called, it searches upward from the current file location until it finds a **project root marker**. For this project that marker is `Surveydesign_EggaN.Rproj`. Once found, every `here::here()` call is anchored to that directory.
+
+```r
+here::here("data", "eggadata.RData")
+# → "/Users/a37357/Surveydesign_EggaN25/data/eggadata.RData"
+
+here::here("output", "zigzagout.RData")
+# → "/Users/a37357/Surveydesign_EggaN25/output/zigzagout.RData"
+```
+
+The function accepts any number of path components and joins them with the correct separator for the operating system.
+
+### Root markers recognised by `here`
+
+`here` searches for these markers (in priority order):
+
+1. `.Rproj` file ← used by this project
+2. `DESCRIPTION` file ← also present in this project
+3. `.git/` directory
+4. `.here` file
+5. Several others
+
+### Usage in this project
+
+Every file read or write in the R scripts uses `here::here()`:
+
+```r
+# Reading static input data
+load(here::here("data", "eggadata.RData"))
+lonlat1200 <- read.csv(here::here("data", "lonlat1200annanew.csv"))
+
+# Writing generated output
+save(xytrawl, file = here::here("output", "xytrawl.RData"))
+write.csv(rutetabell, here::here("output", "rutetabell.csv"))
+```
+
+This means scripts in `R/` always find `data/` and `output/` correctly, even though those folders are one level up from the scripts themselves.
+
+---
+
+## The `renv` package
+
+### What problem it solves
+
+R packages are updated frequently. Code that runs correctly today may break if a package updates its behaviour. When working across multiple computers, or sharing a project with a colleague, it is common to have different package versions installed — leading to results that differ between machines.
+
+`renv` solves this by **recording the exact version of every package used** in a lockfile (`renv.lock`), and providing a one-command restore on any other machine.
+
+### How it works
+
+`renv` maintains a **project-local package library** in `renv/library/`. Packages installed for this project are stored there, isolated from your main R library. When R opens the project, `renv` automatically activates this library.
+
+The key file is `renv.lock`, a plain-text JSON file that records:
+
+- The R version
+- Every package used, its version, and where it was installed from (CRAN, GitHub, etc.)
+
+### Current lockfile
+
+The `renv.lock` for this project records:
+
+| Item | Version |
+|------|---------|
+| R | 4.5.2 |
+| `here` | 1.0.2 |
+| `pracma` | 2.4.6 |
+| `rprojroot` | 2.1.1 |
+| `renv` | 1.3.1 |
+
+### Common `renv` commands
+
+```r
+# Install all packages listed in renv.lock
+# (run this when opening the project on a new machine)
+renv::restore()
+
+# Update renv.lock after installing a new package
+renv::snapshot()
+
+# Check whether the lockfile is in sync with installed packages
+renv::status()
+
+# Install a new package and add it to renv
+renv::install("packagename")
+renv::snapshot()   # then snapshot to record it
+```
+
+### Workflow when adding a new dependency
+
+1. `renv::install("newpackage")` — installs into the project library
+2. Use the package in your R scripts
+3. `renv::snapshot()` — updates `renv.lock` with the new package
+4. Commit `renv.lock` to version control
+
+### Files created by `renv`
+
+| File/folder | Purpose |
+|-------------|---------|
+| `renv.lock` | Lockfile — commit this to version control |
+| `renv/` | Project library and `renv` internals |
+| `.Rprofile` | Auto-activates `renv` when R opens the project |
+
+The `renv/library/` folder is listed in `.gitignore` because it is large and can be fully reconstructed from `renv.lock` via `renv::restore()`. Only `renv.lock` needs to be committed.
+
+---
+
+## Dependencies
+
+This project requires two R packages beyond base R:
+
+### `here` (>= 1.0.0)
+
+Robust file path construction anchored to the project root. Used throughout all scripts for all file reads and writes. CRAN: <https://cran.r-project.org/package=here>
+
+### `pracma` (>= 2.4.0)
+
+Practical numerical mathematics functions ported from MATLAB. Used in the survey design calculations — specifically `repmat()` (matrix replication), linear algebra helpers, and numerical routines. CRAN: <https://cran.r-project.org/package=pracma>
+
+---
+
+## Coordinate system
+
+The project uses a **stereographic tangent-plane projection** centred at longitude 15°E, latitude 75°N. Distances are in nautical miles. Two utility functions handle conversion:
+
+- `lb2xy(lon, lat, lonm, latm)` — geographic degrees → Cartesian nautical miles
+- `xy2lb(x, y, lonm, latm)` — Cartesian nautical miles → geographic degrees
+
+All internal computations use Cartesian coordinates. Outputs (waypoint tables, CSV files) are converted back to geographic degrees before writing.

@@ -1,0 +1,20 @@
+Package: SurveydesignEggaN
+Title: EggaNord Randomised Survey Route Generator
+Version: 0.1.0
+Authors@R: person("Tine", "Nilsen", email = "tine.nilsen@hi.no",
+    role = c("aut", "cre"))
+Description: Generates randomised survey routes for the Norwegian EggaNord
+    combined bottom-trawl and acoustic survey. The route runs along the
+    continental shelf edge (Eggakanten, 68-80 deg N) and through
+    Bjornoyrennarennet (Bear Island Trench), departing and returning to Tromso.
+    Bottom-trawl positions are drawn randomly from a stratified pool of 192
+    candidate stations. Acoustic transects are zigzag patterns whose turning
+    points are constrained by the 400 m and 1200/1500 m bathymetric contours.
+    A travelling-salesman algorithm minimises total sailing distance.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
+Imports:
+    here (>= 1.0.0),
+    pracma (>= 2.4.0)
