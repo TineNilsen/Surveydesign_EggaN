@@ -1,7 +1,7 @@
 enrunelvarfinal <- function(newmode){
 # Top-level pipeline function: generates a full randomised EggaNord survey
-# route from Tromsø → 68°N (south) → 80°N (north) along Eggakanten →
-# Bjørnøyrenna → Tromsø. Combines acoustic zigzag transects and bottom trawl
+# route starting and ending in Tromsø. The survey covers the latitudinal region between 68°N - 80°N along Eggakanten, then
+# Bjørnøyrenna before returning to Tromsø. The survey combines acoustic zigzag transects and bottom trawl
 # stations. Writes rutetabell.csv and all intermediate output CSVs.
 #
 # INPUT
@@ -35,6 +35,21 @@ load(here::here('output','tidbjrenna.RData')) # available acoustic survey time B
 
 ntrawl <- sum(ninstrat)     # total trawl hauls along Eggakanten
 printmode = 0;
+
+# --- CHECK 1: input parameters ---
+stopifnot(
+  "ninstrat must have 16 elements"       = length(ninstrat) == 16,
+  "ninstrat values must be non-negative" = all(ninstrat >= 0),
+  "stratum 16 must have 0 stations"      = ninstrat[16] == 0,
+  "dsnm must have 4 positive values"     = length(dsnm) == 4 && all(dsnm > 0),
+  "dypmax values must be 1200 or 1500"   = all(dypmax %in% c(1200, 1500)),
+  "smode values must be 1 or 2"          = all(smode %in% c(1, 2)),
+  "vel must be positive"                 = vel > 0,
+  "ntrawlbj must be positive"            = ntrawlbj > 0,
+  "tidbjrenna must be positive"          = tidbjrenna > 0
+)
+cat(sprintf("[CHECK 1] Parameters OK — %d Egga strata, %d total trawls, vel=%.0f kn\n",
+            sum(ninstrat > 0), ntrawl, vel))
 lonm <- 15                  # stereographic tangent-point longitude
 latm <- 75                  # stereographic tangent-point latitude
 load(here::here('data','xylonlattromso.RData'))
@@ -47,15 +62,57 @@ output1<-Trawlposcreate(ninstrat) # NB! Kun Eggakanten
 xytrawl<-output1$xytrawl        # ntrawl X 2 matrise med x og y i kol. 1 og 2
 xydtrawl <- output1$xydtrawl    # ntrawl X 3 matrise, kol: x,y,dyp
 lbdsind<-output1$lbdsind        # ntrawl X 5 matrise, kol: lon,lat,dyp,strat,eggaind
+
+# --- CHECK 2: trawl station draw ---
+stopifnot(
+  "xytrawl must have 2 columns"              = ncol(xytrawl) == 2,
+  "xytrawl row count must equal ntrawl"      = nrow(xytrawl) == ntrawl,
+  "xytrawl must contain no NAs"              = !any(is.na(xytrawl)),
+  "lbdsind must have 5 columns"              = ncol(lbdsind) == 5,
+  "lbdsind row count must equal ntrawl"      = nrow(lbdsind) == ntrawl,
+  "trawl latitudes must be within 68–80°N"   = all(lbdsind[,2] >= 68 & lbdsind[,2] <= 80),
+  "trawl longitudes must be within 5–30°E"   = all(lbdsind[,1] >= 5  & lbdsind[,1] <= 30)
+)
+cat(sprintf("[CHECK 2] Trawl draw OK — %d stations, lat %.1f–%.1f°N, lon %.1f–%.1f°E\n",
+            nrow(xytrawl), min(lbdsind[,2]), max(lbdsind[,2]),
+            min(lbdsind[,1]), max(lbdsind[,1])))
+
 zigzagout<-zigzagbatchrevx()    # se info i zigzagbatchrevx.R
 substratcsvstore(zigzagout)
 strata <-stratcumnew(zigzagout,xytrawl) # se info i stratcumnew.R
 
 xyl<-mindist(strata)  # chronological waypoints (x,y nmi, band 1–4), Egga only
 
+# --- CHECK 3: route optimisation ---
+stopifnot(
+  "xyl must have 3 columns"              = ncol(xyl) == 3,
+  "xyl must have at least 1 row"         = nrow(xyl) > 0,
+  "xyl must contain no NAs"             = !any(is.na(xyl)),
+  "xyl band labels must be in 1:4"       = all(xyl[,3] %in% 1:4),
+  "all 4 lat bands must be represented"  = all(1:4 %in% xyl[,3])
+)
+cat(sprintf("[CHECK 3] Route OK — %d waypoints, bands %s present\n",
+            nrow(xyl), paste(sort(unique(xyl[,3])), collapse=",")))
+
 # data2tablenew adds Bjørnøyrenna and builds the full captain-ready route table
 output3<-data2tablenew(xyl,vel,tidbjrenna,ntrawlbj,printmode,bottmode,zigzagout)
 tabdatax<-output3$tabdatax
+
+# --- CHECK 4: full route table ---
+stopifnot(
+  "tabdatax$lon must exist"                       = !is.null(tabdatax$lon),
+  "tabdatax$lat must exist"                       = !is.null(tabdatax$lat),
+  "lon and lat must have equal length"            = length(tabdatax$lon) == length(tabdatax$lat),
+  "tabdatax$lon must contain no NAs"              = !any(is.na(tabdatax$lon)),
+  "tabdatax$lat must contain no NAs"              = !any(is.na(tabdatax$lat)),
+  "route latitudes must be within 65–82°N"        = all(tabdatax$lat >= 65 & tabdatax$lat <= 82),
+  "route longitudes must be within 5–35°E"        = all(tabdatax$lon >= 5  & tabdatax$lon <= 35),
+  "tabdatax$xyl must exist"                       = !is.null(tabdatax$xyl),
+  "tabdatax$xyl must have at least 2 columns"     = ncol(tabdatax$xyl) >= 2
+)
+cat(sprintf("[CHECK 4] Route table OK — %d waypoints, lat %.1f–%.1f°N, lon %.1f–%.1f°E\n",
+            length(tabdatax$lon), min(tabdatax$lat), max(tabdatax$lat),
+            min(tabdatax$lon),    max(tabdatax$lon)))
 
 load(here::here('output','xytrawl.RData')) # trålposisjoner Eggakanten
 xtrawl <- xytrawl[,1]
@@ -176,6 +233,17 @@ j1 <- which(trtype == 1)
 j2 <- which(trtype == 2)
 j3 <- which(trtype == 3)
 j4 <- which(trtype == 4)
+
+# --- CHECK 5: point-type classification ---
+stopifnot(
+  "trtype values must be in 0:4"                      = all(trtype %in% 0:4),
+  "must be exactly 2 Tromsø waypoints"                = length(j0) == 2,
+  "inlier + outlier trawls must equal ntrawl"         = length(j2) + length(j3) == ntrawl,
+  "Bjørnøyrenna trawl count must equal ntrawlbj"      = length(j4) == ntrawlbj,
+  "point-type groups must not overlap"                = length(unique(c(j0,j1,j2,j3,j4))) == ntr
+)
+cat(sprintf("[CHECK 5] Classification OK — %d turning pts, %d inlier trawls, %d outlier trawls, %d Bjrenna trawls\n",
+            length(j1), length(j2), length(j3), length(j4)))
 
 plot(xtr,ytr)
 lines(xtr,ytr)

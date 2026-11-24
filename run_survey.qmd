@@ -56,5 +56,6 @@ Set `newmode = 0` for default parameters, or `newmode = 1` for interactive promp
 #| label: run
 
 dir.create(here("output"), showWarnings = FALSE)
+set.seed(1) 
 enrunelvarfinal(newmode = 0)
 ```
