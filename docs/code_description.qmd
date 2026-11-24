@@ -8,6 +8,8 @@ format:
     number-sections: true
     geometry: margin=2.5cm
     fontsize: 11pt
+    output-file: "code_description.pdf"
+output-dir: "docs"
 ---
 
 # Overview
@@ -415,6 +417,29 @@ Each waypoint is assigned a `trawlstring` label: `"turning point"`,
 `londeg`, `lonmin`, `latdeg`, `latmin`, `dyp`, `trawlstring`,
 `pointmode`, `xyl`, `indrndx`, and `xbott`/`ybott`.
 
+### Example: first 10 entries of `tabdatax`
+
+The table below shows the first 10 waypoints produced by `run_survey.qmd`
+with `set.seed(1)`. Because the seed is fixed, re-running the script
+always produces this identical table. To obtain a different random route,
+change the seed value in `run_survey.qmd`. Waypoint 1 is always Tromsø
+(departure); the survey then proceeds southward to the start of the Egga
+transects near 68°N. Depth is 0 for acoustic turning points and random
+points; it records the bottom depth (m) at each trawl station.
+
+| # | Lon (°) | Lon (') | Lat (°) | Lat (') | Depth (m) | Point type |
+|--:|--------:|--------:|--------:|--------:|----------:|:-----------|
+| 1 | 18 | 59.78 | 69 | 40.77 | 0 | Tromsø |
+| 2 | 10 | 16.63 | 68 | 0.00 | 0 | turning point |
+| 3 | 10 | 18.50 | 68 | 5.90 | 688 | bottom trawl (inlier) |
+| 4 | 10 | 19.80 | 68 | 9.20 | 808 | bottom trawl (inlier) |
+| 5 | 10 | 28.06 | 68 | 15.10 | 0 | turning point |
+| 6 | 10 | 39.89 | 68 | 23.23 | 0 | turning point |
+| 7 | 10 | 58.40 | 68 | 20.50 | 499 | bottom trawl (inlier) |
+| 8 | 11 | 26.02 | 68 | 27.12 | 0 | turning point |
+| 9 | 11 | 24.90 | 68 | 29.60 | 605 | bottom trawl (inlier) |
+| 10 | 11 | 51.70 | 68 | 38.10 | 848 | bottom trawl (inlier) |
+
 ## Outlier detour insertion: `subindout`
 
 **File:** `R/subindout.R`
@@ -630,3 +655,85 @@ To add a new package:
 renv::install("pkg")
 renv::snapshot()
 ```
+
+---
+
+# Design note: why the numerical core uses base R
+
+The pipeline scripts can be divided into two categories:
+
+- **Orchestration scripts** — `enruninput.R` and `enrunelvarfinal.R` — collect
+  parameters, call pipeline functions in order, and write output files.
+- **Numerical and geometric core** — all remaining scripts
+  (`zigzagrevnewx.R`, `travsalex.R`, `indcreate.R`, `stratcumnew.R`,
+  `subindout.R`, `zigzagrectxrev.R`, and others) — implement the survey geometry, equal-coverage zigzag design, and route optimisation. 
+  The scripts implement matrix algebra, numerical loops, matrix permutations, rotational coordinate algebra and pure mathematical functions. 
+
+The numerical core is intentionally kept in base R. The matrix formulation is the natural representation for 2D coordinate data flowing through geometric algorithms — it's not a legacy constraint, it's the right tool for the job.
+Refactoring to pass data frames instead of matrices would provide no algorithmic gain. The simulated annealing solver in travsalex.R mutates tour index vectors in a tight inner loop — wrapping those in a data frame and pulling them back out for every iteration would make the code longer and slower without improving readability.
+
+The final outputs are already data frames — rutetabell and sonetider are assembled as data.frame() objects before being written to CSV. That's the right boundary: data frames for tabular outputs that humans read; matrices and vectors for coordinate arithmetic that the geometry needs.
+
+
+## Matrix indexing throughout the geometric code
+
+Coordinate arithmetic throughout the pipeline uses base R matrices with
+column access by position: `xyl[,1]`, `lbdsind[,2]`, `xy2lb(...)[,1]`,
+and so on. The `[,j]` operator on a matrix returns a plain numeric vector,
+which can be used directly in arithmetic like
+`sqrt((xyl[,1] - x)^2 + (xyl[,2] - y)^2)`.
+
+A `tibble` returned from the same expression would give a one-column data
+frame, not a vector. Every subsequent arithmetic operation would then
+require an explicit `pull()` or `[[` to recover the vector, adding noise
+without benefit. Because `lb2xy()` and `xy2lb()` return matrices and are
+called dozens of times across the pipeline, switching data structures would
+require changes in many places simultaneously with no improvement to correctness or
+readability.
+
+## Sequential, index-dependent loops
+
+The simulated annealing solver (`travsalesor19`) and the substratum
+boundary builder (`subxsys`) update intermediate arrays in tight loops
+where each iteration depends on the result of the previous one. These
+cannot be vectorised with `purrr::map()` or `dplyr::mutate()` without
+restructuring the algorithm. Doing so would change the numerical behaviour
+(loop order, floating-point accumulation) and make the code harder to
+verify against the original design.
+
+## In-place mutation in performance-critical code
+
+The SA solver mutates tour vectors (`reverse`, `transport`) millions of
+times per run. Tidyverse's functional style operates on copies rather than
+modifying objects in place, which would create a large number of
+intermediate allocations per inner iteration. The base R in-place
+assignment `v[i] <- x` avoids this overhead; the equivalent in a
+functional pipeline would impose a measurable performance cost.
+
+## Exact floating-point comparisons for coincidence detection
+
+Several functions use threshold comparisons like `dj < 1e-6` to detect
+whether two waypoints coincide. These comparisons rely on the
+deterministic order in which base R evaluates vector expressions. Row
+reordering or implicit grouping operations introduced by tidyverse joins or
+`group_by()` could silently change which comparisons pass, producing
+waypoint mismatches that would be difficult to diagnose.
+
+## Dependency footprint
+
+The full tidyverse is approximately 30 packages. The current pipeline
+requires only `here` and `pracma`. Keeping dependencies minimal reduces
+installation time, reduces the chance of version conflicts in the `renv`
+library, and makes the code easier to run on remote servers or restricted
+computing environments.
+
+## What was done for the orchestration scripts
+
+`enruninput.R` and `enrunelvarfinal.R` were updated to be readable for
+non-mathematicians without introducing tidyverse. Changes included:
+translating all Norwegian text to English, replacing opaque `print(c(...))`
+calls with labelled `cat(sprintf(...))` output, improving interactive
+prompt text and parameter labels, and removing redundant `as.numeric()`
+calls. The output data types — atomic vectors saved as RData files, and
+plain data frames written to CSV — remain identical, so no downstream
+script required any change.

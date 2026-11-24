@@ -1,8 +1,8 @@
 enrunelvarfinal <- function(newmode){
 # Top-level pipeline function: generates a full randomised EggaNord survey
-# route starting and ending in Tromsø. The survey covers the latitudinal region between 68°N - 80°N along Eggakanten, then
-# Bjørnøyrenna before returning to Tromsø. The survey combines acoustic zigzag transects and bottom trawl
-# stations. Writes rutetabell.csv and all intermediate output CSVs.
+# route starting and ending in Tromsø. The survey covers the latitudinal region between 68°N - 80°N along the Egga slope (Eggakanten), 
+# then Bjørnøyrenna before returning to Tromsø. The survey combines acoustic zigzag transects and bottom trawl
+# stations. This script writes rutetabell.csv and all intermediate output CSVs.
 #
 # INPUT
 #   newmode : 0 = use default parameters; 1 = interactive readline override
@@ -58,10 +58,10 @@ ytromso<-xylonlattromso$ytromso
 lontromso<-xylonlattromso$lontromso
 lattromso<-xylonlattromso$lattromso
 
-output1<-Trawlposcreate(ninstrat) # NB! Kun Eggakanten
-xytrawl<-output1$xytrawl        # ntrawl X 2 matrise med x og y i kol. 1 og 2
-xydtrawl <- output1$xydtrawl    # ntrawl X 3 matrise, kol: x,y,dyp
-lbdsind<-output1$lbdsind        # ntrawl X 5 matrise, kol: lon,lat,dyp,strat,eggaind
+output1<-Trawlposcreate(ninstrat) # Egga trawl stations only (Bjørnøyrenna handled separately)
+xytrawl<-output1$xytrawl        # ntrawl × 2 matrix: x (col 1), y (col 2) in nmi
+xydtrawl <- output1$xydtrawl    # ntrawl × 3 matrix: x, y (nmi), depth (m)
+lbdsind<-output1$lbdsind        # ntrawl × 5 matrix: lon, lat, depth, stratum index, Egga pool index
 
 # --- CHECK 2: trawl station draw ---
 stopifnot(
@@ -77,9 +77,9 @@ cat(sprintf("[CHECK 2] Trawl draw OK — %d stations, lat %.1f–%.1f°N, lon %.
             nrow(xytrawl), min(lbdsind[,2]), max(lbdsind[,2]),
             min(lbdsind[,1]), max(lbdsind[,1])))
 
-zigzagout<-zigzagbatchrevx()    # se info i zigzagbatchrevx.R
+zigzagout<-zigzagbatchrevx()    # see zigzagbatchrevx.R
 substratcsvstore(zigzagout)
-strata <-stratcumnew(zigzagout,xytrawl) # se info i stratcumnew.R
+strata <-stratcumnew(zigzagout,xytrawl) # see stratcumnew.R
 
 xyl<-mindist(strata)  # chronological waypoints (x,y nmi, band 1–4), Egga only
 
@@ -114,7 +114,7 @@ cat(sprintf("[CHECK 4] Route table OK — %d waypoints, lat %.1f–%.1f°N, lon 
             length(tabdatax$lon), min(tabdatax$lat), max(tabdatax$lat),
             min(tabdatax$lon),    max(tabdatax$lon)))
 
-load(here::here('output','xytrawl.RData')) # trålposisjoner Eggakanten
+load(here::here('output','xytrawl.RData')) # Egga trawl positions
 xtrawl <- xytrawl[,1]
 ytrawl <- xytrawl[,2]
 xbott <- xtrawl
@@ -130,7 +130,7 @@ y <- c(ytromso,xyl[,2],ytromso)
 
 # Total time (in hrs) for whole route, bottom trawl hauls inclusive
 tid <- sum(sqrt(diff(x)^2+diff(y)^2))/vel/24+((length(xtrawl)+ntrawlbj)*1.5)/24
-print(tid)
+cat(sprintf("Estimated total survey duration: %.2f days\n", tid))
 
 plot(x,y,col="black",pch=16,cex=1,xlim=c(-120,220))
 lines(x,y,col="black")
@@ -180,9 +180,9 @@ jtrawlin <- setdiff(union(1:nein,jtrawlout),intersect(1:nein,jtrawlout))
 xtrawlin <- xtrawl[jtrawlin]
 ytrawlin <- ytrawl[jtrawlin]
 dtrawlin <- dtrawl[jtrawlin]
-nein = nein - neout         # justerer nein til antall tråltrekk innafor akuomr
+nein = nein - neout         # adjust to inlier count only
 
-# Finner toktruteindeks jtrout til outliers
+# Find route indices for outlier trawl positions
 jtrout <- rep(0,neout)
 for (j in 1:neout){
   dj=(xtr-xtrawlout[j])^2+(ytr-ytrawlout[j])^2 
@@ -192,7 +192,7 @@ xtr[jtrout] = xtrawlout
 ytr[jtrout] = ytrawlout
 dtr[jtrout] = dtrawlout
 
-# Finner toktruteindeks jtrin til inliers
+# Find route indices for inlier trawl positions
 jtrin <- rep(0,nein)
 for (j in 1:nein){
   dj = (xtr-xtrawlin[j])^2+(ytr-ytrawlin[j])^2
@@ -220,12 +220,12 @@ xtr[jbj] = xbj75
 ytr[jbj] = ybj75
 dtr[jbj] = 400
 
-# Toktrutevariabel med rutepunkt kategorier
-trtype <- rep(0,ntr)            
-trtype[which(trtype == 0)] = 1  # 1)  akustikkvendepunkt
-trtype[jtrin] <- 2              # 2)  inlier tråltrekk Egga 
-trtype[jtrout] <-3              # 3)  outlier tråltrekk Egga
-trtype[jbj] = 4                 # 4)  tråltrekk Bjørnøyrenna
+# Assign point-type codes: 1=acoustic turning point, 2–4=trawl types
+trtype <- rep(0,ntr)
+trtype[which(trtype == 0)] = 1  # 1) acoustic turning point
+trtype[jtrin] <- 2              # 2) inlier trawl Egga
+trtype[jtrout] <-3              # 3) outlier trawl Egga
+trtype[jbj] = 4                 # 4) trawl Bjørnøyrenna
 trtype[1] = 0
 trtype[ntr] = 0
 j0 <- which(trtype == 0)        # 0)  Tromsø
@@ -252,8 +252,8 @@ points(xtr[j3],ytr[j3],pch=16,col = 'blue')
 points(xtr[j4],ytr[j4],pch=16,col = 'magenta')
 
 lbtr <- xy2lb(xtr,ytr,lonm,latm)
-ltr <- lbtr[,1]                   # (ltr,btr) = (lon,lat) for hele ruta t/r
-btr <- lbtr[,2]                   # type punkt i trtype, se litt lenger opp
+ltr <- lbtr[,1]                   # longitude (°E) for full round-trip route
+btr <- lbtr[,2]                   # latitude (°N); point types in trtype vector above
 
 plot(ltr,btr)
 lines(ltr,btr)
@@ -360,7 +360,7 @@ write.csv(rutetabell,here::here('output','rutetabell.csv'))
 print(cbind(ltr,btr,dtr,trtype))
 print(rutetabell)
 print(sonetider)
-print(c('totalt',round(tid*100)/100, 'døgn'))
+cat(sprintf("Total survey duration: %.2f days\n", round(tid*100)/100))
 
 print('INPUT:')
 print(ninstrat)

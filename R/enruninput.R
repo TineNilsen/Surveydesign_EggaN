@@ -26,7 +26,10 @@ enruninput <- function(newmode){
   latomr <- c("1) 68-70.5","2) 70.5-73.5","3) 73.5-76","4) 76-80")
   dypmax <- c('1200','1500','1200','1200')   # western depth limit (m) per band
   smode <- c('2','1','2','2')    # 1=straight headline, 2=headline follows 700m contour
-  kategori <- c('kat1 = vel (knots)','kat2 = dyext','kat3 = ntrawlbj','kat4 = tidbjrenna (hr)')
+  kategori <- c('1 = vel (ship speed, knots)',
+                '2 = dyext (lat extension beyond band edge, radians)',
+                '3 = ntrawlbj (trawl hauls in Bjørnøyrenna)',
+                '4 = tidbjrenna (Bjørnøyrenna time budget, hours)')
   katnum <- c('10','.035','10','40')
   vel <- 10       # ship speed (knots)
   dyext <- .035   # lat extension beyond band edge, used to define transect end points
@@ -38,10 +41,10 @@ enruninput <- function(newmode){
   no = newmode;
   if (no > 0) { print(t(cbind(stratno,ninstrat))) }
   while (no > 0){
-     no <- readline('hvilket stratum ønskes antall tråltrekk forandret? (0 hvis ingen) ')
+     no <- readline('Which stratum should the trawl haul count be changed? (0 to exit) ')
      no <- as.numeric(no)
      if (no > 0){
-       print(c("stratum = ", as.character(no)," no = ",as.character(ninstrat[no]) ))
+       cat(sprintf("  Stratum %d: current haul count = %d\n", no, ninstrat[no]))
        nnew <- readline('how many hauls? ')
        nnew <- as.numeric(nnew)
        ninstrat[no] = nnew
@@ -52,10 +55,10 @@ enruninput <- function(newmode){
   no = newmode;
   if (no > 0) { print(t(cbind(latomr,dsnm))) }
   while (no > 0){
-    no <- readline('i hvilket breddegraomåde ønskes oppløsning dsnm forandret? (0 hvis ingen) ')
+    no <- readline('In which latitude band should the transect spacing (dsnm) be changed? (0 to exit) ')
     no <- as.numeric(no)
     if (no > 0){
-      print(c("breddegradsområde = ", as.character(no)," dsnm = ",dsnm[no]) )
+      cat(sprintf("  Band %d: current dsnm = %s nmi\n", no, dsnm[no]))
       dsnmnew <- readline('new dsnm = ? ')
       dsnm[no] = dsnmnew
       print(t(cbind(latomr,dsnm)))
@@ -66,10 +69,10 @@ enruninput <- function(newmode){
   no = newmode;
   if (no > 0) { print(t(cbind(latomr,dypmax))) }
   while (no > 0){
-    no <- readline('i hvilket breddegraomåde ønskes dypmax forandret? (0 hvis ingen) ')
+    no <- readline('In which latitude band should the depth limit (dypmax) be changed? (0 to exit) ')
     no <- as.numeric(no)
     if (no > 0){
-      print(c("breddegradområde = ", as.character(no)," dypmax = ",dypmax[no]) )
+      cat(sprintf("  Band %d: current dypmax = %s m\n", no, dypmax[no]))
       dypmaxnew <- readline('new dypmax = ? ')
       dypmax[no] = dypmaxnew
       print(t(cbind(latomr,dypmax)))
@@ -77,14 +80,14 @@ enruninput <- function(newmode){
   }
   dypmax <- as.numeric(dypmax)
   
-  # smode = 1: rettlinja headline, 2: headline følger 700m dybdekontur
+  # smode = 1: straight headline, 2: headline follows 700 m depth contour
   no = newmode;
   if (no > 0) { print(t(cbind(latomr,smode))) }
   while (no > 0){
-    no <- readline('i hvilket breddegraomåde ønskes smode forandret? (0 hvis ingen) ')
+    no <- readline('In which latitude band should the headline mode (smode) be changed? (0 to exit) ')
     no <- as.numeric(no)
     if (no > 0){
-      print(c("breddegradområde = ", as.character(no)," smode = ",smode[no]) )
+      cat(sprintf("  Band %d: current smode = %s\n", no, smode[no]))
       smodenew <- readline('new smode = ? ')
       smode[no] = smodenew
       print(t(cbind(latomr,smode)))
@@ -95,10 +98,10 @@ enruninput <- function(newmode){
   no = newmode;
   if (no > 0) { print(t(cbind(kategori,katnum))) }
   while (no > 0){
-    no <- readline('i hvilken kategori ønskes noe forandret? (0 hvis ingen) ')
+    no <- readline('Which parameter category should be changed? (0 to exit) ')
     no <- as.numeric(no)
     if (no > 0){
-      print(c(kategori[no], " = ",katnum[no]) )
+      cat(sprintf("  %s: current value = %s\n", kategori[no], katnum[no]))
       katnumnew <- readline('new value = ? ')
       katnum[no] = katnumnew
       print(t(cbind(kategori,katnum)))
@@ -119,10 +122,6 @@ enruninput <- function(newmode){
   save(ntrawlbj,  file = here::here('output', 'ntrawlbj.RData'))
   save(tidbjrenna,file = here::here('output', 'tidbjrenna.RData'))
   
-  dsnm <- as.numeric(dsnm)
-  dypmax <- as.numeric(dypmax)
-  smode <- as.numeric(smode)
-
   inputout <- list("ninstrat"=ninstrat,"dsnm"=dsnm,"dypmax"=dypmax,"smode"=smode,"dyext"=dyext,"ntrawlbj"=ntrawlbj,"tidbjrenna"=tidbjrenna)
   return(inputout)
 }
