@@ -37,6 +37,7 @@ dypmax68 <- dypmax[1]
 dypmax705 <- dypmax[2]
 dypmax735 <- dypmax[3]
 dypmax76 <- dypmax[4]
+print(paste("dypmax [68, 705, 735, 76]:", dypmax68, dypmax705, dypmax735, dypmax76))
 smode68 <- smode[1]
 smode705 <- smode[2]
 smode735 <- smode[3]

@@ -10,7 +10,6 @@ format:
     fontsize: 11pt
     fig-align: center
     output-file: "survey_details.pdf"
-output-dir: "Survey_details"
 execute:
   echo: false
 ---
@@ -20,6 +19,12 @@ execute:
 #| include: false
 
 library(here)
+library(ggplot2)
+library(sf)
+library(patchwork)
+.ggOceanMapsenv <- new.env()
+.ggOceanMapsenv$datapath <- "~/ggOceanMapsLargeData"
+library(ggOceanMaps)
 ```
 
 # Overview
@@ -84,11 +89,11 @@ tbl <- knitr::kable(df, format = fmt, booktabs = TRUE, escape = FALSE,
 if (knitr::is_latex_output()) {
   tbl <- tbl |>
     kableExtra::row_spec(c(4,  9, 14, 19), hline_after = TRUE) |>
-    kableExtra::row_spec(c(5, 10, 15, 20), hline_after = TRUE) |>
+    kableExtra::row_spec(c(5, 10, 15), hline_after = TRUE) |>
     kableExtra::kable_styling(latex_options = "HOLD_position")
 }
 tbl
-``` 
+```
 
 Note that in the southernmost band (68–70.5°N) the pool is exhausted: all 15
 available positions are drawn.
@@ -109,75 +114,388 @@ eggadata$band  <- band_from_strat(eggadata$eggastrat)
 eggadata$dzone <- dzone_from_strat(eggadata$eggastrat)
 ```
 
+
 ```{r}
-#| label: fig-trawl-pool
+#| label: fig-trawl-pool1
 #| fig-cap: >
 #|   Candidate trawl station pool (open circles) and drawn stations (filled
-#|   circles) for one run with set.seed(1). Colour indicates depth zone.
-#|   Dashed lines mark latitude band boundaries.
+#|   circles) for one run.
+#|   The dashed lines mark latitude band boundaries.
 #| fig-width: 7.5
 #| fig-height: 10.5
 #| out-width: "75%"
 
-# Mark drawn pool rows (lbdsind column 5 = row index in eggadata)
 drawn_idx  <- lbdsind[, 5]
 pool_drawn <- seq_len(nrow(eggadata)) %in% drawn_idx
-
-# Drawn-station attributes
-drawn_lon   <- lbdsind[, 1]
-drawn_lat   <- lbdsind[, 2]
+drawn_lon  <- lbdsind[, 1]
+drawn_lat  <- lbdsind[, 2]
 drawn_dzone <- dzone_from_strat(lbdsind[, 4])
 
-# Visual encoding
-dzone_cols  <- c("#E6AB02", "#1A9850", "#2166AC", "#762A83")
-dzone_labs  <- c("400–500 m", "500–700 m", "700–1000 m", "1000–1500 m")
-band_labels <- c("68–70.5°N", "70.5–73.5°N",
-                 "73.5–76°N", "76–80°N")
-band_bounds <- c(70.5, 73.5, 76)
-band_mids   <- c(69.25, 72.0, 74.75, 78.25)
-pt_cex      <- 1.1
+dzone_cols <- c("1" = "#E6AB02", "2" = "#1A9850", "3" = "#2166AC", "4" = "#762A83")
+dzone_labs <- c("1" = "400–500 m", "2" = "500–700 m",
+                "3" = "700–1000 m", "4" = "1000–1500 m")
 
-par(mar = c(4.5, 4.5, 3.5, 6.5))
+pts_pool <- data.frame(
+  lon   = eggadata$eggalon[!pool_drawn],
+  lat   = eggadata$eggalat[!pool_drawn],
+  dzone = factor(eggadata$dzone[!pool_drawn])
+)
+pts_drawn <- data.frame(
+  lon   = drawn_lon,
+  lat   = drawn_lat,
+  dzone = factor(drawn_dzone)
+)
+sel_guide <- data.frame(
+  lon = c(NA_real_, NA_real_),
+  lat = c(NA_real_, NA_real_),
+  sel = factor(c("Pool (not drawn)", "Drawn station"),
+               levels = c("Pool (not drawn)", "Drawn station"))
+)
 
-plot(NA,
-     xlim = c(5.5, 18.5), ylim = c(67.5, 80.5),
-     xlab = "Longitude (°E)", ylab = "Latitude (°N)",
-     main = "Candidate trawl station pool and drawn stations",
-     cex.main = 1.0, cex.axis = 0.9, cex.lab = 1.0, las = 1)
+ggplot() +
+  geom_hline(yintercept = c(70.5, 73.5, 76),
+             linetype = "dashed", colour = "grey60", linewidth = 0.4) +
+  geom_point(data = pts_pool, aes(lon, lat, colour = dzone),
+             shape = 1, size = 2.2, stroke = 0.8, show.legend = FALSE) +
+  geom_point(data = pts_drawn, aes(lon, lat, colour = dzone),
+             shape = 16, size = 2.2) +
+  geom_point(data = sel_guide, aes(lon, lat, shape = sel),
+             colour = "grey30", size = 2.5, stroke = 0.8) +
+  annotate("text",
+           x     = rep(19.1, 4),
+           y     = c(69.25, 72.0, 74.75, 78.25),
+           label = c("68–70.5°N", "70.5–73.5°N", "73.5–76°N", "76–80°N"),
+           hjust = 0, size = 2.4, colour = "grey30") +
+  scale_colour_manual(values = dzone_cols, labels = dzone_labs,
+                      name = "Depth zone") +
+  scale_shape_manual(values = c("Pool (not drawn)" = 1, "Drawn station" = 16),
+                     name = "Selection") +
+  coord_cartesian(xlim = c(5.5, 18.5), ylim = c(67.5, 80.5), clip = "off") +
+  labs(x = "Longitude (°E)", y = "Latitude (°N)",
+       title = "Candidate trawl station pool and drawn stations") +
+  theme(panel.background = element_blank()) +
+  theme(plot.margin    = margin(t = 5, r = 65, b = 5, l = 5, unit = "pt"),
+        legend.position = "left",
+        plot.title      = element_text(size = 11))
+```
 
-abline(h = band_bounds, lty = 2, col = "grey60", lwd = 0.9)
-for (b in 1:4) {
-  mtext(band_labels[b], side = 4, at = band_mids[b],
-        col = "grey30", cex = 0.72, las = 1, line = 0.4)
+
+```{r}
+#| label: fig-trawl-pool2
+#| fig-cap: >
+#|   Drawn trawl stations for one random survey run. Point colour indicates depth zone stratum. Dashed white lines mark latitude band boundaries.
+#| fig-width: 6.5
+#| fig-height: 9.5
+#| out-width: "75%"
+
+drawn_dzone <- dzone_from_strat(lbdsind[, 4])
+
+dzone_cols <- c("1" = "#E6AB02", "2" = "#1A9850", "3" = "#2166AC", "4" = "#762A83")
+dzone_labs <- c("1" = "400–500 m", "2" = "500–700 m",
+                "3" = "700–1000 m", "4" = "1000–1500 m")
+
+pts_drawn_sf <- st_as_sf(data.frame(
+  lon   = lbdsind[, 1],
+  lat   = lbdsind[, 2],
+  dzone = factor(drawn_dzone)),
+  coords = c("lon", "lat"), crs = 4326)
+
+# Latitude band boundary lines as sf LINESTRING objects
+lat_bounds <- c(70.5, 73.5, 76)
+lines_sf <- do.call(rbind, lapply(lat_bounds, function(lt)
+  st_sf(geometry = st_sfc(st_linestring(cbind(seq(3, 22, by = 0.2), lt)), crs = 4326))))
+
+# Band labels placed inside the plot at lon = 6.3°E
+band_txt_sf <- st_as_sf(data.frame(
+  lon   = rep(6.3, 4),
+  lat   = c(69.4, 72.1, 74.9, 78.3),
+  label = c("68–70.5°N", "70.5–73.5°N", "73.5–76°N", "76–80°N")),
+  coords = c("lon", "lat"), crs = 4326)
+
+basemap(limits = c(5, 20, 67, 81), bathymetry = TRUE, verbose = FALSE) +
+  geom_sf(data = lines_sf, linetype = "dashed", colour = "white",
+          linewidth = 0.5, inherit.aes = FALSE) +
+  geom_sf(data = pts_drawn_sf, aes(colour = dzone),
+          shape = 16, size = 2.3) +
+  geom_sf_text(data = band_txt_sf, aes(label = label),
+               size = 2.0, colour = "white", hjust = 0, fontface = "bold") +
+  scale_colour_manual(values = dzone_cols, labels = dzone_labs,
+                      name = "Survey depth strata",
+                      guide = guide_legend(override.aes = list(
+                        shape = 21, size = 3,
+                        fill  = c("#E6AB02", "#1A9850", "#2166AC", "#762A83"),
+                        colour = "black"))) +
+  theme(legend.position = "left")
+```
+
+---
+
+# Step 2 — Survey area: bathymetric contours
+
+## Background
+
+The survey strip is bounded by smoothed bathymetric contours derived from the ETOPO2
+elevation model. Three contours per latitude band define the acoustic transect boundaries:
+
+- **400 m** — eastern (shallow) limit of the survey strip (`data/lola400x.csv`)
+- **700 m** — headline reference curve; equidistant transect reference points are placed
+  along this contour, and when `smode = 2` the headline itself follows its shape
+  (`data/uvsmooth.RData`, indices 24–366)
+- **1200 m** / **1500 m** — western (deep) limit; default settings (`enruninput.R`):
+  1500 m for band 70.5–73.5°N; 1200 m for all other bands (68–70.5°N, 73.5–76°N, 76–80°N)
+  (`data/lbxy12anna.csv`, `data/lbxy15anna.csv`)
+
+## Plot
+
+```{r}
+#| label: contour-data
+#| include: false
+
+source(here("R", "xy2lb.R"))
+source(here("R", "lb2xy.R"))
+
+f <- 6400 / 1.852  # Earth radius in nmi; uvsmooth coords are in earth radians
+
+# 400 m — lon/lat in cols 1,2
+lola400 <- read.csv(here("data", "lola400x.csv"), header = FALSE)
+lon4c <- lola400[, 1]; lat4c <- lola400[, 2]
+
+# 700 m — earth radians from uvsmooth, survey-area index range 24:366
+load(here("data", "uvsmooth.RData"))
+uv  <- uvsmooth[[1]]
+x7c <- uv$u7sm[24:366]; y7c <- uv$v7sm[24:366]
+ll7 <- xy2lb(x7c * f, y7c * f, 15, 75)
+lon7c <- ll7[, 1]; lat7c <- ll7[, 2]
+
+# 1200 m and 1500 m — lon/lat in cols 1,2
+lbxy12 <- read.csv(here("data", "lbxy12anna.csv"))
+lon12c <- lbxy12[, 1]; lat12c <- lbxy12[, 2]
+
+lbxy15 <- read.csv(here("data", "lbxy15anna.csv"))
+lon15c <- lbxy15[, 1]; lat15c <- lbxy15[, 2]
+
+# Long-format data frame for all four contours (shared by both contour figures)
+cont_cols <- c("400 m" = "#E6AB02", "700 m" = "#E07B00",
+               "1200 m" = "#2166AC", "1500 m" = "#762A83")
+cont_labs <- names(cont_cols)
+
+cont_df <- rbind(
+  data.frame(lon = lon4c,  lat = lat4c,  depth = "400 m"),
+  data.frame(lon = lon7c,  lat = lat7c,  depth = "700 m"),
+  data.frame(lon = lon12c, lat = lat12c, depth = "1200 m"),
+  data.frame(lon = lon15c, lat = lat15c, depth = "1500 m")
+)
+cont_df$depth <- factor(cont_df$depth, levels = cont_labs)
+
+# Helper used by both contour figures: convert a lon/lat data frame to sf
+# LINESTRING objects, splitting at coordinate gaps > gap_thr degrees.
+cont_to_sf <- function(sub_df, gap_thr = 2.0) {
+  if (nrow(sub_df) < 2) return(NULL)
+  d      <- sqrt(diff(sub_df$lon)^2 + diff(sub_df$lat)^2)
+  br     <- which(d > gap_thr)
+  starts <- c(1L, br + 1L)
+  ends   <- c(br, nrow(sub_df))
+  segs   <- Filter(Negate(is.null), lapply(seq_along(starts), function(i) {
+    pts <- sub_df[starts[i]:ends[i], ]
+    if (nrow(pts) >= 2) st_linestring(as.matrix(pts[, c("lon", "lat")])) else NULL
+  }))
+  if (length(segs) == 0) return(NULL)
+  st_sf(geometry = st_sfc(segs, crs = 4326))
+}
+```
+
+```{r}
+#| label: fig-contours
+#| fig-cap: >
+#|   Smoothed bathymetric contours bounding the EggaNord survey (68–80°N).
+#|   The 700 m contour (orange) is the headline reference; the 400 m contour (yellow)
+#|   is the eastern limit; the 1200 m and 1500 m contours (blue, purple) are the
+#|   western limits for alternate bands. The solid grey lines mark the survey outer limits (68°N and 80°N).
+#| fig-width: 7.5
+#| fig-height: 10.5
+#| out-width: "75%"
+
+ggplot(cont_df, aes(lon, lat, colour = depth, group = depth)) +
+  geom_hline(yintercept = c(70.5, 73.5, 76),
+             linetype = "dashed", colour = "grey60", linewidth = 0.4) +
+  geom_hline(yintercept = c(68, 80),
+             linetype = "solid", colour = "grey40", linewidth = 0.4) +
+  geom_path(linewidth = 0.7) +
+  annotate("text",
+           x     = rep(18.4, 4),
+           y     = c(69.25, 72.0, 74.75, 78.25),
+           label = c("68–70.5°N", "70.5–73.5°N", "73.5–76°N", "76–80°N"),
+           hjust = 0, size = 2.4, colour = "grey30") +
+  scale_colour_manual(values = cont_cols, name = "Depth contour") +
+  coord_cartesian(xlim = c(4, 18), ylim = c(67.5, 80.5), clip = "off") +
+  labs(x = "Longitude (°E)", y = "Latitude (°N)",
+       title = "Survey area: bathymetric contours") +
+  theme(panel.background = element_blank()) +
+  theme(plot.margin     = margin(t = 5, r = 65, b = 5, l = 5, unit = "pt"),
+        legend.position = "left",
+        plot.title      = element_text(size = 11))
+```
+
+```{r}
+#| label: fig-contours-bands
+#| fig-cap: >
+#|   Bathymetric contours for each of the four latitude bands shown separately.
+#| fig-width: 8
+#| fig-height: 9
+#| out-width: "95%"
+
+make_band_map <- function(label, lat1, lat2, margin = 0.4) {
+  sub <- cont_df[cont_df$lat >= lat1 - margin & cont_df$lat <= lat2 + margin, ]
+  cont_lines <- do.call(rbind, Filter(Negate(is.null), lapply(
+    levels(cont_df$depth), function(d) {
+      sf_obj <- cont_to_sf(sub[sub$depth == d, ])
+      if (is.null(sf_obj)) return(NULL)
+      sf_obj$depth <- factor(d, levels = levels(cont_df$depth))
+      sf_obj
+    })))
+  basemap(limits = c(4, 22, lat1 - 0.2, lat2 + 0.2),
+          bathymetry = TRUE, verbose = FALSE) +
+    geom_sf(data = cont_lines, aes(colour = depth),
+            linewidth = 0.7, inherit.aes = FALSE) +
+    scale_colour_manual(values = cont_cols, breaks = cont_labs,
+                        labels = cont_labs, name = "Depth contour") +
+    ggtitle(label) +
+    theme(plot.title   = element_text(face = "bold", size = 9, hjust = 0.5),
+          legend.title = element_text(size = 8),
+          legend.text  = element_text(size = 7))
 }
 
-# Pool (not drawn): open circles
-for (z in 1:4) {
-  sel <- eggadata$dzone == z & !pool_drawn
-  if (any(sel))
-    points(eggadata$eggalon[sel], eggadata$eggalat[sel],
-           pch = 21, bg = "white", col = dzone_cols[z],
-           cex = pt_cex, lwd = 1.1)
-}
+p1 <- make_band_map("76–80°N",      76,   80)
+p2 <- make_band_map("73.5–76°N",    73.5, 76)
+p3 <- make_band_map("70.5–73.5°N",  70.5, 73.5)
+p4 <- make_band_map("68–70.5°N",    68,   70.5)
 
-# Drawn stations: filled circles
-for (z in 1:4) {
-  sel <- drawn_dzone == z
-  if (any(sel))
-    points(drawn_lon[sel], drawn_lat[sel],
-           pch = 21, bg = dzone_cols[z], col = "black",
-           cex = pt_cex, lwd = 0.8)
-}
+wrap_plots(p1, p2, p3, p4, ncol = 2, guides = "collect") &
+  theme(legend.position = "bottom")
+```
 
-legend("bottomleft",
-       legend = dzone_labs, pch = 21, pt.bg = dzone_cols, col = "black",
-       pt.cex = 1.3, bty = "n", cex = 0.82,
-       title = expression(bold("Depth zone")), title.adj = 0)
+# Step 3: Zigzag transect design
 
-legend("topleft",
-       legend = c("Pool (not drawn)", "Drawn station"),
-       pch = 21, pt.bg = c("white", "grey40"), col = "black",
-       pt.cex = 1.3, bty = "n", cex = 0.82,
-       title = expression(bold("Selection")), title.adj = 0)
+The zigzag acoustic transect for each band is generated by `zigzagrevnewx()`.
+Equidistant reference points are placed along the 700 m contour with a uniform
+random phase shift. At each reference point the perpendicular to the 700 m
+curve is extended east to the 400 m contour (right/east turning points) and
+west to the 1200 m or 1500 m contour (left/west turning points). Interleaving
+these produces two complementary zigzag paths: the vessel uses one or the other
+depending on its direction of approach.
 
+## Plot
+
+```{r}
+#| label: zigzag-705-data
+#| include: false
+
+# Left and right zigzag turning-point coordinates for band 70.5–73.5°N.
+# Stored in earth radians (divide by f to get nmi); convert to lon/lat via xy2lb.
+zl_raw <- read.csv(here("output", "xyzl705.csv"))
+zr_raw <- read.csv(here("output", "xyzr705.csv"))
+
+ll_zl <- xy2lb(zl_raw$V1 * f, zl_raw$V2 * f, 15, 75)
+ll_zr <- xy2lb(zr_raw$V1 * f, zr_raw$V2 * f, 15, 75)
+
+# Keep only the turning points that lie within the band (with a small margin)
+in_band <- function(lat, lo = 70.3, hi = 73.7) lat >= lo & lat <= hi
+ll_zl <- ll_zl[in_band(ll_zl[, 2]), ]
+ll_zr <- ll_zr[in_band(ll_zr[, 2]), ]
+
+# Build sf LINESTRING for each transect
+zl_line_sf <- st_sf(transect = "Left (starts west)",
+  geometry = st_sfc(st_linestring(ll_zl), crs = 4326))
+zr_line_sf <- st_sf(transect = "Right (starts east)",
+  geometry = st_sfc(st_linestring(ll_zr), crs = 4326))
+zz_sf <- rbind(zl_line_sf, zr_line_sf)
+
+# Random acoustic turning points for the band
+rnd_raw <- read.csv(here("output", "xyrnd705.csv"))
+rnd_raw <- rnd_raw[is.finite(rnd_raw$xrnd705) & is.finite(rnd_raw$yrnd705), ]
+ll_rnd <- xy2lb(rnd_raw$xrnd705 * f, rnd_raw$yrnd705 * f, 15, 75)
+rnd_sf <- st_as_sf(data.frame(lon = ll_rnd[, 1], lat = ll_rnd[, 2]),
+                   coords = c("lon", "lat"), crs = 4326)
+
+# 400 m, 700 m, and 1500 m contours clipped to the band (dypmax = 1500 m for this band)
+band_cont <- cont_df[cont_df$lat >= 70.0 & cont_df$lat <= 74.0 &
+                     cont_df$depth %in% c("400 m", "700 m", "1500 m"), ]
+
+cont_lines_sf <- do.call(rbind, Filter(Negate(is.null), lapply(
+  c("400 m", "700 m", "1500 m"), function(d) {
+    sf_obj <- cont_to_sf(band_cont[band_cont$depth == d, ])
+    if (is.null(sf_obj)) return(NULL)
+    sf_obj$layer <- d
+    sf_obj
+  })))
+
+# Combined colour palette: depth contours + two transects in one scale
+line_cols <- c(
+  "400 m"               = "#E6AB02",
+  "700 m"               = "#E07B00",
+  "1500 m"              = "#762A83",
+  "Left (starts west)"  = "#1B7837",
+  "Right (starts east)" = "#D95F02"
+)
+
+zz_sf$layer    <- zz_sf$transect
+zz_sf$transect <- NULL
+```
+
+```{r}
+#| label: fig-zigzag-705-plain
+#| fig-cap: >
+#|   Same as the preceding figure without the ocean basemap. Band boundaries
+#|   at 70.5°N and 73.5°N are shown as dashed grey lines.
+#| fig-width: 6.5
+#| fig-height: 7.5
+#| out-width: "75%"
+
+zl_df  <- data.frame(lon = ll_zl[, 1], lat = ll_zl[, 2], layer = "Left (starts west)")
+zr_df  <- data.frame(lon = ll_zr[, 1], lat = ll_zr[, 2], layer = "Right (starts east)")
+zz_df  <- rbind(zl_df, zr_df)
+rnd_df <- data.frame(lon = ll_rnd[, 1], lat = ll_rnd[, 2])
+
+ggplot() +
+  geom_hline(yintercept = c(70.5, 73.5),
+             linetype = "dashed", colour = "grey60", linewidth = 0.4) +
+  geom_path(data = band_cont,
+            aes(lon, lat, colour = depth, group = depth), linewidth = 0.7) +
+  geom_path(data = zz_df,
+            aes(lon, lat, colour = layer, group = layer), linewidth = 1.1) +
+  geom_point(data = rnd_df, aes(lon, lat),
+             shape = 21, size = 2.5, fill = "white", colour = "grey20") +
+  scale_colour_manual(values = line_cols, name = NULL,
+                      guide = guide_legend(override.aes = list(linewidth = 1.2))) +
+  coord_cartesian(xlim = c(9, 20), ylim = c(70.0, 74.0)) +
+  labs(x = "Longitude (°E)", y = "Latitude (°N)") +
+  theme_bw() +
+  theme(legend.position = "left",
+        legend.text     = element_text(size = 7))
+```
+
+```{r}
+#| label: fig-zigzag-705
+#| fig-cap: >
+#|   Acoustic zigzag design for the 70.5–73.5°N latitude band. The two
+#|   complementary transect paths (left: starts on the 1200 m contour;
+#|   right: starts on the 400 m contour) are shown in blue and orange.
+#|   The 700 m reference curve (yellow) guides transect spacing; the 1500 m
+#|   contour (purple) is the western boundary for this band. Dots mark
+#|   the randomly drawn acoustic turning point in each substratum.
+#| fig-width: 6.5
+#| fig-height: 7.5
+#| out-width: "75%"
+
+basemap(limits = c(9, 20, 70.0, 74.0), bathymetry = TRUE, verbose = FALSE) +
+  geom_sf(data = cont_lines_sf, aes(colour = layer),
+          linewidth = 0.7, inherit.aes = FALSE) +
+  geom_sf(data = zz_sf, aes(colour = layer),
+          linewidth = 1.1, inherit.aes = FALSE) +
+  geom_sf(data = rnd_sf, shape = 21, size = 2.5,
+          fill = "white", colour = "grey20", inherit.aes = FALSE) +
+  scale_colour_manual(values = line_cols, name = NULL,
+                      guide = guide_legend(override.aes = list(linewidth = 1.2))) +
+  theme(legend.position = "left",
+        legend.text     = element_text(size = 7))
 ```
