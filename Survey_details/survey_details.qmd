@@ -429,11 +429,12 @@ below. (copied from code description).
 
 # Left and right zigzag turning-point coordinates for band 70.5–73.5°N.
 # Stored in earth radians (divide by f to get nmi); convert to lon/lat via xy2lb.
-zl_raw <- read.csv(here("output", "xyzl705.csv"))
-zr_raw <- read.csv(here("output", "xyzr705.csv"))
+z      <- readRDS(here("output", "zigzagout.RData"))
+zl_mat <- z$xyzl705
+zr_mat <- z$xyzr705
 
-ll_zl <- xy2lb(zl_raw$V1 * f, zl_raw$V2 * f, 15, 75)
-ll_zr <- xy2lb(zr_raw$V1 * f, zr_raw$V2 * f, 15, 75)
+ll_zl <- xy2lb(zl_mat[, 1] * f, zl_mat[, 2] * f, 15, 75)
+ll_zr <- xy2lb(zr_mat[, 1] * f, zr_mat[, 2] * f, 15, 75)
 
 # Keep only the turning points that lie within the band (with a small margin)
 in_band <- function(lat, lo = 70.3, hi = 73.7) lat >= lo & lat <= hi
@@ -448,9 +449,9 @@ zr_line_sf <- st_sf(transect = "Right (starts east)",
 zz_sf <- rbind(zl_line_sf, zr_line_sf)
 
 # Random acoustic turning points for the band
-rnd_raw <- read.csv(here("output", "xyrnd705.csv"))
-rnd_raw <- rnd_raw[is.finite(rnd_raw$xrnd705) & is.finite(rnd_raw$yrnd705), ]
-ll_rnd <- xy2lb(rnd_raw$xrnd705 * f, rnd_raw$yrnd705 * f, 15, 75)
+rnd_mat <- z$xyrnd705
+rnd_mat <- rnd_mat[is.finite(rnd_mat[, 1]) & is.finite(rnd_mat[, 2]), ]
+ll_rnd  <- xy2lb(rnd_mat[, 1] * f, rnd_mat[, 2] * f, 15, 75)
 rnd_sf <- st_as_sf(data.frame(lon = ll_rnd[, 1], lat = ll_rnd[, 2]),
                    coords = c("lon", "lat"), crs = 4326)
 
@@ -718,19 +719,18 @@ wrap_plots(
 #| label: zigzag-allbands-data
 #| include: false
 
-# Helper: load one band's zigzag output and clip to band + margin
-load_band_zigzag <- function(suffix, lat_lo, lat_hi, deep_depth, margin = 0.3) {
-  rnd_x <- paste0("xrnd", suffix)
-  rnd_y <- paste0("yrnd", suffix)
+# Helper: load one band's zigzag output from zigzagout and clip to band + margin
+z <- readRDS(here("output", "zigzagout.RData"))
 
-  zl_raw  <- read.csv(here("output", paste0("xyzl",  suffix, ".csv")))
-  zr_raw  <- read.csv(here("output", paste0("xyzr",  suffix, ".csv")))
-  rnd_raw <- read.csv(here("output", paste0("xyrnd", suffix, ".csv")))
-  rnd_raw <- rnd_raw[is.finite(rnd_raw[[rnd_x]]) & is.finite(rnd_raw[[rnd_y]]), ]
+load_band_zigzag <- function(z, suffix, lat_lo, lat_hi, deep_depth, margin = 0.3) {
+  zl_mat  <- z[[paste0("xyzl",  suffix)]]
+  zr_mat  <- z[[paste0("xyzr",  suffix)]]
+  rnd_mat <- z[[paste0("xyrnd", suffix)]]
+  rnd_mat <- rnd_mat[is.finite(rnd_mat[, 1]) & is.finite(rnd_mat[, 2]), ]
 
-  ll_zl  <- xy2lb(zl_raw$V1  * f, zl_raw$V2  * f, 15, 75)
-  ll_zr  <- xy2lb(zr_raw$V1  * f, zr_raw$V2  * f, 15, 75)
-  ll_rnd <- xy2lb(rnd_raw[[rnd_x]] * f, rnd_raw[[rnd_y]] * f, 15, 75)
+  ll_zl  <- xy2lb(zl_mat[, 1]  * f, zl_mat[, 2]  * f, 15, 75)
+  ll_zr  <- xy2lb(zr_mat[, 1]  * f, zr_mat[, 2]  * f, 15, 75)
+  ll_rnd <- xy2lb(rnd_mat[, 1] * f, rnd_mat[, 2] * f, 15, 75)
 
   in_band <- function(lat) lat >= lat_lo - margin & lat <= lat_hi + margin
   ll_zl  <- ll_zl[in_band(ll_zl[, 2]), ]
@@ -757,10 +757,10 @@ all_zz_cols <- c(
   "Right (starts east)" = "#D95F02"
 )
 
-bd76_zz  <- load_band_zigzag("76",  76,   80,   "1200 m")
-bd735_zz <- load_band_zigzag("735", 73.5, 76,   "1200 m")
-bd705_zz <- load_band_zigzag("705", 70.5, 73.5, "1500 m")
-bd68_zz  <- load_band_zigzag("68",  68,   70.5, "1200 m")
+bd76_zz  <- load_band_zigzag(z, "76",  76,   80,   "1200 m")
+bd735_zz <- load_band_zigzag(z, "735", 73.5, 76,   "1200 m")
+bd705_zz <- load_band_zigzag(z, "705", 70.5, 73.5, "1500 m")
+bd68_zz  <- load_band_zigzag(z, "68",  68,   70.5, "1200 m")
 
 make_zigzag_panel <- function(bd, xlim, ylim, title_lab) {
   ggplot() +

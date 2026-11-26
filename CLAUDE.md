@@ -87,6 +87,8 @@ All R scripts have been documented with English-language function-level headers 
 
 Stale code (commented-out blocks, timing instrumentation, MATLAB artefacts) was removed from all scripts. See `docs/code_fixes_log.pdf` for the full record.
 
+**Legacy CSV files moved to `archive/`:** `xyzl68.csv`, `xyzr68.csv`, `xyrnd68.csv`, `xyzl705.csv`, `xyzr705.csv`, `xyrnd705.csv`, `xyzl735.csv`, `xyzr735.csv`, `xyrnd735.csv`, `xyzl76.csv`, `xyzr76.csv`, `xyrnd76.csv`. These were written only by `archive/enrunnew.R` and are **not** produced by the current pipeline. `Survey_details/survey_details.qmd` reads zigzag data from `output/zigzagout.RData` (via `readRDS`) instead. Do not read from these legacy CSV files.
+
 ## Dependencies
 
 - **`here`** (>= 1.0.0) — all file paths use `here::here()` anchored to the `.Rproj` file
