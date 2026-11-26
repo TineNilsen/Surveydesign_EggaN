@@ -9,9 +9,15 @@ format:
     geometry: margin=2.5cm
     fontsize: 11pt
     fig-align: center
-    output-file: "survey_details.pdf"
 execute:
+  message: false
+  warning: false
   echo: false
+editor_options: 
+  chunk_output_type: console
+editor: 
+  markdown: 
+    wrap: sentence
 ---
 
 ```{r}
@@ -19,6 +25,7 @@ execute:
 #| include: false
 
 library(here)
+here::i_am("survey_details.qmd")
 library(ggplot2)
 library(sf)
 library(patchwork)
@@ -488,7 +495,7 @@ zz_sf$transect <- NULL
 load(here("output", "dsnm.RData"))
 dsnm705_val <- as.numeric(dsnm[2])   # acoustic spacing in nmi
 
-rnd_val <- read.csv(here("output", "rnd.csv"))[1, 2]  # random phase shift (0–1)
+rnd_val <- runif(1)  # random phase shift (0–1); illustrative only
 
 # --- Contour subsets for band (0.5° margin either side) ---
 c7_34  <- cont_df[as.character(cont_df$depth) == "700 m"  &
@@ -645,9 +652,9 @@ make_steps34 <- function(lat1, lat2, dsnm_val, deep_depth, rnd_v, margin = 0.5) 
        lat2     = lat2)
 }
 
-bd68  <- make_steps34(68,   70.5, dsnm[1], "1200 m", rnd_val)
-bd735 <- make_steps34(73.5, 76,   dsnm[3], "1200 m", rnd_val)
-bd76  <- make_steps34(76,   80,   dsnm[4], "1200 m", rnd_val)
+bd68  <- make_steps34(68,   70.5, dsnm[1], "1200 m", runif(1))
+bd735 <- make_steps34(73.5, 76,   dsnm[3], "1200 m", runif(1))
+bd76  <- make_steps34(76,   80,   dsnm[4], "1200 m", runif(1))
 ```
 
 ```{r}
@@ -713,6 +720,259 @@ wrap_plots(
   ncol = 2, guides = "collect",
   heights = c(1, 1, 1.4)
 ) & theme(legend.position = "bottom")
+```
+
+## Step 5 — Perpendicular intersections with depth contours
+
+For each reference point on the headline, the algorithm draws a line perpendicular
+to the local slope of the headline and finds where it crosses the shallow (400 m)
+and deep contours. These crossing points become the acoustic transect turning points.
+For the 70.5–73.5°N band (`smode = 1`, straight headline) the perpendiculars are
+drawn relative to the slope of the straight line. The same step is shown below for
+the 68–70.5°N band (`smode = 2`, curved 700 m headline), where the deep contour is
+1200 m instead of 1500 m.
+
+```{r}
+#| label: zigzag-step5-data
+#| include: false
+
+# z loaded in zigzag-705-data chunk
+c_mat  <- z$xyc705    # reference points on straight headline (ns × 2, earth radians)
+cl_mat <- z$xycl705   # left (1500 m) intersections
+cr_mat <- z$xycr705   # right (400 m) intersections
+
+ll_c  <- xy2lb(c_mat[,1]  * f, c_mat[,2]  * f, 15, 75)
+ll_cl <- xy2lb(cl_mat[,1] * f, cl_mat[,2] * f, 15, 75)
+ll_cr <- xy2lb(cr_mat[,1] * f, cr_mat[,2] * f, 15, 75)
+
+# Clip to band (remove extended reference points outside 70.5–73.5°N)
+in5       <- ll_c[,2] >= 70.0 & ll_c[,2] <= 74.0
+ref5_df   <- data.frame(lon = ll_c[in5,1],  lat = ll_c[in5,2])
+left5_df  <- data.frame(lon = ll_cl[in5,1], lat = ll_cl[in5,2])
+right5_df <- data.frame(lon = ll_cr[in5,1], lat = ll_cr[in5,2])
+
+# Segments: reference point → 400 m (east) and reference point → 1500 m (west)
+seg5_df <- data.frame(
+  x    = rep(ref5_df$lon, 2),
+  y    = rep(ref5_df$lat, 2),
+  xend = c(right5_df$lon, left5_df$lon),
+  yend = c(right5_df$lat, left5_df$lat),
+  leg  = rep(c("To 400 m", "To 1500 m"), each = nrow(ref5_df))
+)
+```
+
+```{r}
+#| label: fig-zigzag-step5
+#| fig-cap: >
+#|   Step 5 for the 70.5–73.5°N band (`smode = 1`). Dotted lines show the
+#|   perpendicular from each reference point (open circles on the orange headline)
+#|   to the 400 m contour (amber filled triangles, east side) and the 1500 m
+#|   contour (purple filled triangles, west side). These intersection points are
+#|   the acoustic transect turning points used in subsequent steps.
+#| fig-width: 7
+#| fig-height: 5.5
+#| out-width: "80%"
+
+step5_cols <- c("400 m" = "#E6AB02", "700 m" = "#E07B00", "1500 m" = "#762A83")
+
+ggplot() +
+  geom_hline(yintercept = c(70.5, 73.5),
+             linetype = "dashed", colour = "grey60", linewidth = 0.4) +
+  geom_path(data = c4_34,  aes(lon, lat, colour = "400 m"),  linewidth = 0.7) +
+  geom_path(data = c15_34, aes(lon, lat, colour = "1500 m"), linewidth = 0.7) +
+  geom_path(data = straight_34, aes(lon, lat, colour = "700 m"), linewidth = 1.0) +
+  geom_segment(
+    data = seg5_df[seg5_df$leg == "To 400 m",  ],
+    aes(x = x, y = y, xend = xend, yend = yend),
+    colour = "#E6AB02", linewidth = 0.4, linetype = "dotted") +
+  geom_segment(
+    data = seg5_df[seg5_df$leg == "To 1500 m", ],
+    aes(x = x, y = y, xend = xend, yend = yend),
+    colour = "#762A83", linewidth = 0.4, linetype = "dotted") +
+  geom_point(data = right5_df, aes(lon, lat, colour = "400 m"),
+             shape = 17, size = 2.5, show.legend = FALSE) +
+  geom_point(data = left5_df,  aes(lon, lat, colour = "1500 m"),
+             shape = 17, size = 2.5, show.legend = FALSE) +
+  geom_point(data = ref5_df, aes(lon, lat, colour = "700 m"),
+             shape = 21, size = 2.5, fill = "white", show.legend = FALSE) +
+  scale_colour_manual(
+    values = step5_cols,
+    name   = "Depth contour",
+    guide  = guide_legend(override.aes = list(linewidth = c(0.7, 1.0, 0.7)))
+  ) +
+  coord_cartesian(xlim = c(9, 20), ylim = c(70.0, 74.0)) +
+  labs(x = "Longitude (°E)", y = "Latitude (°N)") +
+  theme_bw() +
+  theme(legend.position = "bottom")
+```
+
+```{r}
+#| label: zigzag-step5-68-data
+#| include: false
+
+# z loaded in zigzag-705-data chunk; bd68 computed in zigzag-steps34-smode2-data chunk
+c_mat_68  <- z$xyc68    # reference points on curved 700 m headline (ns × 2, earth radians)
+cl_mat_68 <- z$xycl68   # left (1200 m) intersections
+cr_mat_68 <- z$xycr68   # right (400 m) intersections
+
+ll_c68  <- xy2lb(c_mat_68[,1]  * f, c_mat_68[,2]  * f, 15, 75)
+ll_cl68 <- xy2lb(cl_mat_68[,1] * f, cl_mat_68[,2] * f, 15, 75)
+ll_cr68 <- xy2lb(cr_mat_68[,1] * f, cr_mat_68[,2] * f, 15, 75)
+
+# Clip to band (small margin either side)
+in5_68       <- ll_c68[,2] >= 67.5 & ll_c68[,2] <= 71.0
+ref5_68_df   <- data.frame(lon = ll_c68[in5_68, 1],  lat = ll_c68[in5_68, 2])
+left5_68_df  <- data.frame(lon = ll_cl68[in5_68, 1], lat = ll_cl68[in5_68, 2])
+right5_68_df <- data.frame(lon = ll_cr68[in5_68, 1], lat = ll_cr68[in5_68, 2])
+
+seg5_68_df <- data.frame(
+  x    = rep(ref5_68_df$lon, 2),
+  y    = rep(ref5_68_df$lat, 2),
+  xend = c(right5_68_df$lon, left5_68_df$lon),
+  yend = c(right5_68_df$lat, left5_68_df$lat),
+  leg  = rep(c("To 400 m", "To 1200 m"), each = nrow(ref5_68_df))
+)
+```
+
+```{r}
+#| label: fig-zigzag-step5-68
+#| fig-cap: >
+#|   Step 5 for the 68–70.5°N band (`smode = 2`). Dotted lines show the
+#|   perpendicular from each reference point (open circles on the orange curved
+#|   700 m headline) to the 400 m contour (amber filled triangles, east side) and
+#|   the 1200 m contour (blue filled triangles, west side). These intersection
+#|   points are the acoustic transect turning points used in subsequent steps.
+#| fig-width: 7
+#| fig-height: 5.5
+#| out-width: "80%"
+
+step5_cols_68 <- c("400 m" = "#E6AB02", "700 m" = "#E07B00", "1200 m" = "#2166AC")
+
+ggplot() +
+  geom_hline(yintercept = c(68, 70.5),
+             linetype = "dashed", colour = "grey60", linewidth = 0.4) +
+  geom_path(data = bd68$c4, aes(lon, lat, colour = "400 m"),  linewidth = 0.7) +
+  geom_path(data = bd68$cD, aes(lon, lat, colour = "1200 m"), linewidth = 0.7) +
+  geom_path(data = bd68$c7, aes(lon, lat, colour = "700 m"),  linewidth = 1.0) +
+  geom_segment(
+    data = seg5_68_df[seg5_68_df$leg == "To 400 m", ],
+    aes(x = x, y = y, xend = xend, yend = yend),
+    colour = "#E6AB02", linewidth = 0.4, linetype = "dotted") +
+  geom_segment(
+    data = seg5_68_df[seg5_68_df$leg == "To 1200 m", ],
+    aes(x = x, y = y, xend = xend, yend = yend),
+    colour = "#2166AC", linewidth = 0.4, linetype = "dotted") +
+  geom_point(data = right5_68_df, aes(lon, lat, colour = "400 m"),
+             shape = 17, size = 2.5, show.legend = FALSE) +
+  geom_point(data = left5_68_df,  aes(lon, lat, colour = "1200 m"),
+             shape = 17, size = 2.5, show.legend = FALSE) +
+  geom_point(data = ref5_68_df, aes(lon, lat, colour = "700 m"),
+             shape = 21, size = 2.5, fill = "white", show.legend = FALSE) +
+  scale_colour_manual(
+    values = step5_cols_68,
+    name   = "Depth contour",
+    guide  = guide_legend(override.aes = list(linewidth = c(0.7, 1.0, 0.7)))
+  ) +
+  coord_cartesian(xlim = c(8, 19), ylim = c(67.5, 71.0)) +
+  labs(x = "Longitude (°E)", y = "Latitude (°N)") +
+  theme_bw() +
+  theme(legend.position = "bottom")
+```
+
+## Step 6/7 — Substratum polygons and random acoustic waypoints
+
+Each pair of successive turning points (one on the deep contour, one on the 400 m
+contour) defines a substratum polygon. The ship's actual acoustic route visits a
+single random point drawn uniformly inside each polygon — it does not follow the
+depth contour edges. The figure below shows three adjacent substrata from the
+70.5–73.5°N band, with the left zigzag path that generates their turning points.
+
+```{r}
+#| label: substratum-polygon-data
+#| include: false
+
+# z loaded in zigzag-705-data chunk; cont_df built in contour-data chunk
+sel_sub <- 3:5   # three adjacent substrata with njsub705 = 4, 4, 4
+
+# Substratum polygon boundaries (degree columns stored in col 2)
+poly_df <- do.call(rbind, lapply(sel_sub, function(j) {
+  data.frame(
+    lon    = z$xacstrat705[[j]][, 2],
+    lat    = z$yacstrat705[[j]][, 2],
+    sub_id = factor(j)
+  )
+}))
+
+# Left zigzag turning points clipped to this region
+ll_zl_sub <- xy2lb(z$xyzl705[,1] * f, z$xyzl705[,2] * f, 15, 75)
+zl_sub_df <- data.frame(lon = ll_zl_sub[,1], lat = ll_zl_sub[,2])
+zl_sub_df <- zl_sub_df[ll_zl_sub[,2] >= 70.0 & ll_zl_sub[,2] <= 72.5, ]
+
+# Corner turning points (polygon vertices on depth contours)
+corner_df <- do.call(rbind, lapply(sel_sub, function(j) {
+  idx <- rownames(z$xacstrat705[[j]]) == "londeg"
+  data.frame(
+    lon    = z$xacstrat705[[j]][idx, 2],
+    lat    = z$yacstrat705[[j]][idx, 2],
+    sub_id = factor(j)
+  )
+}))
+
+# Random acoustic waypoints for the selected substrata
+rnd_sub_df <- do.call(rbind, lapply(sel_sub, function(j) {
+  ll <- xy2lb(z$xyrnd705[j, 1] * f, z$xyrnd705[j, 2] * f, 15, 75)
+  data.frame(lon = ll[1, 1], lat = ll[1, 2], sub_id = factor(j))
+}))
+
+# Depth contours clipped to region
+cont_sub <- cont_df[cont_df$lat >= 70.0 & cont_df$lat <= 72.5 &
+                    as.character(cont_df$depth) %in% c("400 m", "1500 m"), ]
+```
+
+```{r}
+#| label: fig-substratum-polygons
+#| fig-cap: >
+#|   Three adjacent substratum polygons (shaded) for the 70.5–73.5°N band.
+#|   The left zigzag path (grey line) connects alternating turning points on
+#|   the 1500 m contour (purple) and the 400 m contour (amber). Each shaded
+#|   polygon is bounded by two successive turning-point pairs and the contour
+#|   segments between them. Filled circles show the random acoustic waypoint
+#|   drawn uniformly within each polygon; these are the points that enter the
+#|   final sailing route — not the depth-contour turning points themselves.
+#| fig-width: 7
+#| fig-height: 5.5
+#| out-width: "80%"
+
+sub_fills <- c("3" = "#FDDBC7", "4" = "#D1E5F0", "5" = "#E0F3DB")
+
+ggplot() +
+  geom_polygon(data = poly_df,
+               aes(lon, lat, group = sub_id, fill = sub_id),
+               colour = "grey50", linewidth = 0.3, alpha = 0.6) +
+  geom_path(data = cont_sub, aes(lon, lat, colour = depth, group = depth),
+            linewidth = 0.7) +
+  geom_path(data = zl_sub_df, aes(lon, lat),
+            colour = "grey40", linewidth = 0.5, linetype = "solid") +
+  geom_point(data = corner_df, aes(lon, lat),
+             shape = 18, size = 3, colour = "grey20") +
+  geom_point(data = rnd_sub_df, aes(lon, lat, colour = sub_id),
+             shape = 16, size = 4, show.legend = FALSE) +
+  geom_hline(yintercept = c(70.5, 73.5),
+             linetype = "dashed", colour = "grey60", linewidth = 0.3) +
+  scale_fill_manual(values = sub_fills,
+                    name = "Substratum",
+                    labels = paste("Substratum", sel_sub)) +
+  scale_colour_manual(
+    values = c("400 m" = "#E6AB02", "1500 m" = "#762A83",
+               "3" = "#E6611A", "4" = "#2166AC", "5" = "#1A9850"),
+    name = "Depth contour",
+    breaks = c("400 m", "1500 m"),
+    guide  = guide_legend(override.aes = list(linewidth = c(0.7, 0.7)))
+  ) +
+  coord_cartesian(xlim = c(13, 18), ylim = c(70.0, 72.5)) +
+  labs(x = "Longitude (°E)", y = "Latitude (°N)") +
+  theme_bw() +
+  theme(legend.position = "bottom")
 ```
 
 ```{r}
