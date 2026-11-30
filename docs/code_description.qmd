@@ -9,7 +9,6 @@ format:
     geometry: margin=2.5cm
     fontsize: 11pt
     output-file: "code_description.pdf"
-output-dir: "docs"
 ---
 
 # Overview
@@ -49,6 +48,55 @@ data/       Static input files (never written by R)
 output/     Generated files (created during a run)
 docs/       Documentation
 ```
+
+## Execution order
+
+Scripts are sourced by `run_survey.qmd` and called
+inside `enrunelvarfinal()`. The table below lists every script in the order it
+is first called during a single pipeline run.
+
+| Step | Script | Called by | Purpose |
+|-----:|--------|-----------|---------|
+| 1 | `enruninput.R` | `enrunelvarfinal` | Read or accept default survey parameters; write 8 `.RData` files to `output/` |
+| 2 | `Trawlposcreate.R` | `enrunelvarfinal` | Random trawl station draw from `eggadata.RData`; write `xytrawl.RData`, `lbdsind.RData` |
+| 3 | `zigzagbatchrevx.R` | `enrunelvarfinal` | Loop over 4 latitude bands and call `zigzagrevnewx` for each |
+| 3a | `zigzagrevnewx.R` | `zigzagbatchrevx` | Generate acoustic zigzag for one latitude band (random phase, contour snapping, substratum polygons) |
+| 3b | `lb2xy.R` | `zigzagrevnewx` | Convert geographic degrees → Cartesian nautical miles (used throughout) |
+| 3c | `xy2lb.R` | `zigzagrevnewx` | Convert Cartesian nautical miles → geographic degrees (used throughout) |
+| 4 | `substratcsvstore.R` | `enrunelvarfinal` | Write per-zone acoustic substratum boundary CSVs to `output/` |
+| 5 | `stratcumnew.R` | `enrunelvarfinal` | Assemble strata + trawl positions; assign trawl stations to substratum polygons via `inpolygon` |
+| 6 | `mindist.R` | `enrunelvarfinal` | Find shortest sailing order through all waypoints |
+| 6a | `indcreate.R` | `mindist` | Exhaustive shortest-route search (used when substratum count < 11) |
+| 6b | `travsalex.R` | `mindist` | Simulated-annealing route optimisation (used when substratum count ≥ 11) |
+| 7 | `data2tablenew.R` | `enrunelvarfinal` | Build captain-friendly waypoint table; include Bjørnøyrenna |
+| 7a | `subindout.R` | `data2tablenew` | Detect and re-route outlier detours |
+| 7b | `zigzagrectxrev.R` | `data2tablenew` | Generate Bjørnøyrenna rectangular zigzag |
+
+`acstrat2csv.R` is a standalone utility not called by `enrunelvarfinal`; it
+re-exports substratum boundaries in an alternative CSV format from
+`zigzagout.RData`.
+
+## Script sizes
+
+| Script | Lines |
+|--------|------:|
+| `zigzagrevnewx.R` | 1300 |
+| `enrunelvarfinal.R` | 371 |
+| `stratcumnew.R` | 350 |
+| `mindist.R` | 316 |
+| `data2tablenew.R` | 298 |
+| `zigzagrectxrev.R` | 261 |
+| `zigzagbatchrevx.R` | 218 |
+| `subindout.R` | 221 |
+| `travsalex.R` | 221 |
+| `enruninput.R` | 128 |
+| `substratcsvstore.R` | 101 |
+| `acstrat2csv.R` | 88 |
+| `Trawlposcreate.R` | 60 |
+| `indcreate.R` | 36 |
+| `xy2lb.R` | 36 |
+| `lb2xy.R` | 30 |
+| **Total** | **4035** |
 
 ---
 

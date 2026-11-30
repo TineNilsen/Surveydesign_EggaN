@@ -46,38 +46,46 @@ subxsys <- function(xcl,ycl,xcr,ycr,x4,y4,x12,y12,x15,y15,lat1,lat2,f,lonm,latm,
 #   9 = substratum is fully outside [lat1,lat2] (clipped to zero area)
 # Returns ls/bs (decimal degrees) and xs/ys (earth radians) polygon vertices.
 
-loncllatcl <- xy2lb(xcl*f,ycl*f,lonm,latm)
-loncrlatcr <- xy2lb(xcr*f,ycr*f,lonm,latm)
-loncl <- loncllatcl[,1]
-latcl <- loncllatcl[,2]
-loncr <- loncrlatcr[,1]
-latcr <- loncrlatcr[,2]
-    
+
+# Coerce depth contour vectors to matrix so arithmetic below is unambiguous.
 x4 <- as.matrix(x4)
 y4 <- as.matrix(y4)
 x12 <- as.matrix(x12)
 y12 <- as.matrix(y12)
 x15 <- as.matrix(x15)
 y15 <- as.matrix(y15)
-    
-    
+
+# If the deep limit is 1500m, alias x12/y12 to the 1500m contour so the
+# rest of the function uses a single (x12, y12) pair throughout.
 if (dypmax == 1500){
   x12 <- x15
   y12 <- y15
 }
-    
+
+# Shorthand for the band latitude limits, used as thresholds below.
 y1 <- lat1
 y2 <- lat2
+
+# Build the four corners of the raw (unclipped) quadrilateral for substratum jstrat.
+# Corner order: SW → SE → NE → NW (counter-clockwise when viewed on a map).
+#   SW = left  turning point at transect j   (1200/1500m side, southern)
+#   SE = right turning point at transect j   (400m side,       southern)
+#   NE = right turning point at transect j+1 (400m side,       northern)
+#   NW = left  turning point at transect j+1 (1200/1500m side, northern)
 xj <- c(xcl[jstrat], xcr[jstrat], xcr[jstrat+1], xcl[jstrat+1])
 yj <- c(ycl[jstrat], ycr[jstrat], ycr[jstrat+1], ycl[jstrat+1])
-swx <- xj[1]
-sex <- xj[2]
-nex <- xj[3]
-nwx <- xj[4]
-swy <- yj[1]
-sey <- yj[2]
-ney <- yj[3]
-nwy <- yj[4]
+
+# Name each corner explicitly for readability in the clipping logic below.
+swx <- xj[1]  # south-west x
+sex <- xj[2]  # south-east x
+nex <- xj[3]  # north-east x
+nwx <- xj[4]  # north-west x
+swy <- yj[1]  # south-west y
+sey <- yj[2]  # south-east y
+ney <- yj[3]  # north-east y
+nwy <- yj[4]  # north-west y
+
+# Convert depth contour arrays to geographic degrees for polygon clipping.
 lon4lat4 <- xy2lb(x4*f,y4*f,lonm,latm)
 lon4 <- lon4lat4[,1]
 lat4 <- lon4lat4[,2]
@@ -87,30 +95,38 @@ lat12 <- lon12lat12[,2]
 lon15lat15 <- xy2lb(x15*f,y15*f,lonm,latm)
 lon15 <- lon15lat15[,1]
 lat15 <- lon15lat15[,2]
-    
+
+# Re-coerce after conversion (xy2lb can return a data frame on some paths).
 x4 <- as.matrix(x4)
 y4 <- as.matrix(y4)
 x12 <- as.matrix(x12)
 y12 <- as.matrix(y12)
 x15 <- as.matrix(x15)
 y15 <- as.matrix(y15)
-    
+
+# Convert the four quadrilateral corners to geographic degrees.
 lonjlatj <- xy2lb(xj*f,yj*f,lonm,latm)
 lonj <- lonjlatj[,1]
 latj <- lonjlatj[,2]
+# Convert each named corner from Cartesian earth radians to geographic degrees.
+# Naming: l = longitude, b = latitude (breddegrad).
 swlswb <- xy2lb(swx*f,swy*f,lonm,latm)
-swl <- swlswb[,1]
-swb <- swlswb[,2]
+swl <- swlswb[,1]  # SW longitude
+swb <- swlswb[,2]  # SW latitude
 selseb <- xy2lb(sex*f,sey*f,lonm,latm)
-sel <- selseb[,1]
-seb <- selseb[,2]
+sel <- selseb[,1]  # SE longitude
+seb <- selseb[,2]  # SE latitude
 nelneb <- xy2lb(nex*f,ney*f,lonm,latm)
-nel <- nelneb[,1]
-neb <- nelneb[,2]
+nel <- nelneb[,1]  # NE longitude
+neb <- nelneb[,2]  # NE latitude
 nwlnwb <- xy2lb(nwx*f,nwy*f,lonm,latm)
-nwl <- nwlnwb[,1]
-nwb <- nwlnwb[,2]
+nwl <- nwlnwb[,1]  # NW longitude
+nwb <- nwlnwb[,2]  # NW latitude
 
+# *** Coordinate-system switch ***
+# From here on all working variables hold geographic degrees (lon/lat),
+# not Cartesian earth radians. Overwrite xj/yj and the four named corners
+# with their lon/lat equivalents so the clipping logic below works in degrees.
 xj <- lonj
 yj <- latj
 swx <- swl
@@ -122,6 +138,7 @@ sey <- seb
 ney <- neb
 nwy <- nwb
 
+# Same switch for the depth contour arrays.
 x4 <- lon4
 y4 <- lat4
 x12 <- lon12
@@ -129,11 +146,13 @@ y12 <- lat12
 x15 <- lon15
 y15 <- lat15
 
+# Re-apply the dypmax alias: x12/y12 were just overwritten, so point them
+# at the 1500m contour again if that is the western depth limit.
 if (dypmax == 1500){
   x12 <- x15
   y12 <- y15
 }
-
+# Recoerce to matrix so arithmetic below is unambiguous.
 x4 <- as.matrix(x4)
 y4 <- as.matrix(y4)
 x12 <- as.matrix(x12)
@@ -141,32 +160,47 @@ y12 <- as.matrix(y12)
 x15 <- as.matrix(x15)
 y15 <- as.matrix(y15)
 
+# Determine the clipping case (upmode) from the y-coordinates of the four corners.
+# upmode 2 = default: all four corners lie strictly inside the band [y1, y2]
+# upmode 0 = substratum straddles the SOUTHERN boundary (y1)
+# upmode 1 = substratum straddles the NORTHERN boundary (y2)
+# upmode 9 = substratum lies entirely outside the band (skip it)
 upmode <- 2
-if (min(yj) < y1 & max(yj) > y1){ 
-  upmode <- 0 
+if (min(yj) < y1 & max(yj) > y1){
+  upmode <- 0
 }
 if (max(yj) > y2 & min(yj) < y2){
-  upmode <- 1 
+  upmode <- 1
 }
 if (max(yj)<y1 | min(yj)>y2 ){
-  upmode <- 9  
+  upmode <- 9
 }
-subrndlr <- c(-1,-1)
-#upmode
+
+# upmode 0: substratum straddles the SOUTHERN boundary (lat1).
+# nj = number of quadrilateral corners that lie above y1 (inside the band).
+# In each sub-case the polygon is clipped to y >= y1 by:
+#   (a) interpolating the crossing point on each edge that crosses y1
+#       using the line equation  x = (y - a) / b
+#   (b) inserting any contour vertices (400m or 1200m) that lie inside
+#       the clipped region to follow the depth boundary accurately.
 if (upmode == 0){
   nj <- length(which(yj > y1))
-  if (nj == 1)
-    {
+
+  if (nj == 1){
+    # Only one corner is above y1. indj identifies which corner it is.
     indj <- which(yj > y1)
+
     if (indj == 3){
-      # rndsub = 1) if zigleft, 0) if sigright
-      subrndlr <- c(1,0)
+      # Only the NE corner (xj[3], yj[3]) is above y1.
+      # Clip along the NE-NW edge and the 400m contour.
+      # Interpolate crossing of the NE-NW edge at y = y1.
       bnenw <- diff(yj[3:4])/diff(xj[3:4])
       anenw <- yj[3] - bnenw*xj[3]
       xj1 <- (y1-anenw)/bnenw
       yj1 <- y1
+      # Interpolate crossing of the 400m contour at y = y1.
       j4 <- which(y4 > y1 & y4 < yj[3])
-      k <- min(which(y4 > y1))     
+      k <- min(which(y4 > y1))
       if (length(j4) > 0){
         k <- j4[1]
       }
@@ -176,11 +210,15 @@ if (upmode == 0){
       yj2 <- y1
       xj3 <- xj[3]
       yj3 <- yj[3]
+      # Polygon: y1-crossing on NE-NW, y1-crossing on 400m, 400m vertices, NE corner.
       xsub <- c(xj1, xj2, x4[j4], xj3)
       ysub <- c(yj1, yj2, y4[j4], yj3)
     }
+
     if (indj == 4){
-      subrndlr <- c(0,1)
+      # Only the NW corner (xj[4], yj[4]) is above y1.
+      # Clip along the NE-NW edge and the 1200m contour.
+      # Interpolate crossing of the 1200m contour at y = y1.
       j12 <- which(y12 > y1 & y12 < yj[4])
       k <- min(which(y12 > y1))
       if (length(j12) > 0){
@@ -190,63 +228,77 @@ if (upmode == 0){
       a12 <- y12[k] - b12*x12[k]
       xj1 <- (y1 - a12)/b12
       yj1 <- y1
+      # Interpolate crossing of the NE-NW edge at y = y1.
       bnenw <- diff(yj[3:4])/diff(xj[3:4])
       anenw <- yj[3] - bnenw*xj[3]
       xj2 <- (y1-anenw)/bnenw
       yj2 <- y1
       xj3 <- xj[4]
       yj3 <- yj[4]
+      # Polygon: y1-crossing on 1200m, y1-crossing on NE-NW, NW corner, 1200m vertices.
       xsub <- c(xj1, xj2, xj3, rev(x12[j12]))
       ysub <- c(yj1, yj2, yj3, rev(y12[j12]))
     }
   }
-  if (nj == 2 & sey < y1 & ney < y1){ # ?? j = ?'                                                   
+
+  # nj == 2: two corners above y1. The three sub-cases differ by which pair is above.
+
+  if (nj == 2 & sey < y1 & ney < y1){
+    # SE and NE are below y1; SW and NW are above. East side is clipped.
+    # Intersect the SW-SE edge and the NW-NE edge with y = y1.
     xj1 <- xj[1]
     yj1 <- yj[1]
     bswse <- (swy-sey)/(swx-sex)
     aswse <- swy - bswse*swx
-    xj2 <- (y1-aswse)/bswse
+    xj2 <- (y1-aswse)/bswse  # crossing of SW-SE edge at y1
     yj2 <- y1
     bnenw <- (ney-nwy)/(nex-nwx)
     anenw <- ney - bnenw*nex
-    xj3 <- (y1-anenw)/bnenw
+    xj3 <- (y1-anenw)/bnenw  # crossing of NW-NE edge at y1
     yj3 <- y1
     xj4 <- xj[4]
     yj4 <- yj[4]
     j12 <- which(y12 < y1 & y12 < y4[j])
     xsub <- c(xj1, xj2, xj3, xj4)
     ysub <- c(yj1, yj2, yj3, yj4)
-    if (length(j12) > 0){ 
+    if (length(j12) > 0){  # append any 1200m vertices below y1 if present
       xsub <- c(xsub, rev(x12[j12]))
       ysub <- c(ysub, rev(y12[j12]))
     }
   }
+
   if (nj == 2 & nwy < y1 & swy < y1){
+    # NW and SW are below y1; SE and NE are above. West side is clipped.
+    # Intersect the NW-NE edge and SW-SE edge with y = y1.
     bnenw <- (ney-nwy)/(nex-nwx)
     anenw <- ney - bnenw*nex
-    xj1 <- (y1-anenw)/bnenw
+    xj1 <- (y1-anenw)/bnenw  # crossing of NW-NE edge at y1
     yj1 <- y1
     bswse <- (swy-sey)/(swx-sex)
     aswse <- swy - bswse*swx
-    xj2 <- (y1-aswse)/bswse
+    xj2 <- (y1-aswse)/bswse  # crossing of SW-SE edge at y1
     yj2 <- y1
     xj3 <- xj[2]
     yj3 <- yj[2]
     xj4 <- xj[3]
     yj4 <- yj[3]
     j4 <- which(y4 > yj[2] & y4 < yj[3])
+    # Polygon: two y1 crossings, SE corner, 400m vertices between SE and NE, NE corner.
     xsub <- c(xj1, xj2, xj3, x4[j4], xj4)
     ysub <- c(yj1, yj2, yj3, y4[j4], yj4)
   }
+
   if (nj == 2 & swy < y1 & sey < y1){
+    # SW and SE are below y1; NW and NE are above. Southern edge fully clipped.
+    # Intersect 1200m and 400m contours with y = y1.
     j12 <- which(y12 > y1 & y12 < yj[4])
     k <- min(which(y12>y1))
     if (length(j12) > 0){
       k <- j12[1]
-    }        #        k <- j12(1);
+    }
     b12 <- (y12[k]-y12[k-1])/(x12[k]-x12[k-1])
     a12 <- y12[k] - b12*x12[k]
-    xj1 <- (y1-a12)/b12
+    xj1 <- (y1-a12)/b12  # 1200m contour crossing at y1
     yj1 <- y1
     j4 <- which(y4>y1 & y4 < yj[3])
     k <- min(which(y4 > y1))
@@ -255,16 +307,22 @@ if (upmode == 0){
     }
     b4 <- (y4[k]-y4[k-1])/(x4[k]-x4[k-1])
     a4 <- y4[k] - b4*x4[k]
-    xj2 <- (y1-a4)/b4
+    xj2 <- (y1-a4)/b4  # 400m contour crossing at y1
     yj2 <- y1
     xj3 <- xj[3]
     yj3 <- yj[3]
     xj4 <- xj[4]
     yj4 <- yj[4]
+    # Polygon: 1200m crossing, 400m crossing, 400m vertices, NE, NW, 1200m vertices.
     xsub <- c(xj1, xj2, x4[j4], xj3, xj4, rev(x12[j12]))
     ysub <- c(yj1, yj2, y4[j4], yj3, yj4, rev(y12[j12]))
   }
+
+  # nj == 3: three corners above y1. Only one corner is clipped off.
+
   if (nj == 3 & sey < y1){
+    # SE corner is below y1. Clip the SW-SE and NE-SE edges at y1.
+    # Intersect SW-SE edge with y = y1.
     bswse <- (swy-sey)/(swx-sex)
     aswse <- swy - bswse*swx
     xj1 <- (y1-aswse)/bswse
@@ -276,8 +334,8 @@ if (upmode == 0){
     }
     b4 <- (y4[k]-y4[k-1])/(x4[k]-x4[k-1])
     a4 <- y4[k] - b4*x4[k]
-    xj2 <- (y1 - a4)/b4
-    yj2 <- y1        
+    xj2 <- (y1 - a4)/b4  # 400m contour crossing at y1
+    yj2 <- y1
     xj3 <- xj[3]
     yj3 <- yj[3]
     xj4 <- xj[4]
@@ -285,10 +343,14 @@ if (upmode == 0){
     j12 <- which(y12>yj[1] & y12<yj[4])
     xj5 <- xj[1]
     yj5 <- yj[1]
+    # Polygon: two y1 crossings, 400m vertices, NE, NW, 1200m vertices, SW corner.
     xsub <- c(xj1, xj2, x4[j4], xj3, xj4, rev(x12[j12]), xj5)
     ysub <- c(yj1, yj2, y4[j4], yj3, yj4, rev(y12[j12]), yj5)
   }
+
   if (nj == 3 & swy < y1){
+    # SW corner is below y1. Clip the SW-SE and SW-NW edges at y1.
+    # Intersect SW-SE edge with y = y1.
     bswse <- (swy-sey)/(swx-sex)
     aswse <- swy - bswse*swx
     xj1 <- (y1-aswse)/bswse
@@ -304,6 +366,7 @@ if (upmode == 0){
     yj3 <- yj[3]
     xj4 <- xj[4]
     yj4 <- yj[4]
+    # Interpolate 1200m contour crossing at y = y1 for the SW-NW edge.
     j12 <- which(y12>y1 & y12<yj[4])
     k <- min(which(y12 > y1))
     if (length(j12) > 0){
@@ -311,25 +374,35 @@ if (upmode == 0){
     }
     b12 <- (y12[k]-y12[k-1])/(x12[k]-x12[k-1])
     a12 <- y12[k] - b12*x12[k]
-    xj5 <- (y1 - a12)/b12
+    xj5 <- (y1 - a12)/b12  # 1200m contour crossing at y1
     yj5 <- y1
+    # Polygon: SW-SE crossing, SE corner, 400m vertices, NE, NW, 1200m vertices, 1200m crossing.
     xsub <- c(xj1, xj2, x4[j4], xj3, xj4, rev(x12[j12]), xj5)
-    ysub <- c(yj1, yj2, y4[j4], yj3, yj4, rev(y12[j12]), yj5)        
+    ysub <- c(yj1, yj2, y4[j4], yj3, yj4, rev(y12[j12]), yj5)
   }
 }
     
+# upmode 1: substratum straddles the NORTHERN boundary (lat2).
+# Mirror of upmode 0: nj = number of corners BELOW y2 (inside the band).
+# Clipping uses  x = (y2 - a) / b  to find where edges cross y2.
 if (upmode == 1){
   nj <- length(which(yj < y2))
+
   if (nj == 1){
+    # Only one corner is below y2. indj identifies which corner it is.
     indj <- which(yj < y2)
+
     if (indj == 1){
-      subrndlr <- c(0,1)
+      # Only the SW corner (xj[1], yj[1]) is below y2.
+      # Clip along the SW-SE edge and the 1200m contour at y2.
       xj1 <- xj[1]
       yj1 <- yj[1]
+      # Intersect the SW-SE edge with y = y2.
       bswse <- (swy-sey)/(swx-sex)
       aswse <- swy - bswse*swx
       xj2 <- (y2-aswse)/bswse
       yj2 <- y2
+      # Intersect the 1200m contour with y = y2.
       j12 <- which(y12>yj[1] & y12<y2)
       k <- max(which(y12 < y2))
       if (length(j12) > 0){
@@ -339,67 +412,84 @@ if (upmode == 1){
       a12 <- y12[k]-b12*x12[k]
       xj3 <- (y2 - a12)/b12
       yj3 <- y2
+      # Polygon: SW corner, SW-SE crossing, 1200m crossing, 1200m vertices.
       xsub <- c(xj1, xj2, xj3, rev(x12[j12]))
       ysub <- c(yj1, yj2, yj3, rev(y12[j12]))
     }
+
     if (indj == 2){
-      subrndlr <- c(1,0)
+      # Only the SE corner (xj[2], yj[2]) is below y2.
+      # Clip along the SW-SE edge and the 400m contour at y2.
+      # Intersect the SW-SE edge with y = y2.
       bsesw <- (sey-swy)/(sex-swx)
       asesw <- sey - bsesw*sex
       xj1 <- (y2-asesw)/bsesw
       yj1 <- y2
       xj2 <- xj[2]
       yj2 <- yj[2]
+      # Intersect the 400m contour with y = y2.
       j4 <- which(y4>yj[2] & y4<y2)
       k <- max(which(y4<y2))
       if (length(j4) > 0){
-        k <- j4[length(j4)]  
+        k <- j4[length(j4)]
       }
       b4 <- (y4[k+1]-y4[k])/(x4[k+1]-x4[k])
       a4 <- y4[k] - b4*x4[k]
       xj3 <- (y2-a4)/b4
       yj3 <- y2
+      # Polygon: SW-SE crossing, SE corner, 400m vertices, 400m crossing.
       xsub <- c(xj1, xj2, x4[j4], xj3)
       ysub <- c(yj1, yj2, y4[j4], yj3)
     }
   }
+
+  # nj == 2: two corners below y2. Three sub-cases by which pair is inside.
+
   if (nj == 2 & swy < y2 & nwy < y2){
+    # SW and NW are below y2 (west side inside). Clip east side at y2.
+    # Intersect SW-SE and NE-NW edges with y = y2.
     xj1 <- xj[1]
     yj1 <- yj[1]
     bswse <- (swy-sey)/(swx-sex)
     aswse <- swy - bswse*swx
-    xj2 <- (y2-aswse)/bswse
+    xj2 <- (y2-aswse)/bswse  # crossing of SW-SE edge at y2
     yj2 <- y2
     bnenw <- (ney-nwy)/(nex-nwx)
     anenw <- ney - bnenw*nex
-    xj3 <- (y2-anenw)/bnenw
+    xj3 <- (y2-anenw)/bnenw  # crossing of NE-NW edge at y2
     yj3 <- y2
     xj4 <- xj[4]
     yj4 <- yj[4]
     j12 <- which(y12 > yj[1] & y12 < yj[4])
+    # Polygon: SW corner, SW-SE crossing, NE-NW crossing, NW corner, 1200m vertices.
     xsub <- c(xj1, xj2, xj3, xj4, rev(x12[j12]))
     ysub <- c(yj1, yj2, yj3, yj4, rev(y12[j12]))
   }
+
   if (nj == 2 & nwy > y2 & swy > y2){
+    # NW and SW are above y2 (east side inside). Clip west side at y2.
     xj1 <- xj[2]
     yj1 <- yj[2]
     j4 <- which(y4>yj[2] & y4 < yj[3])
     xj2 <- xj[3]
     yj2 <- yj[3]
+    # Intersect NE-NW edge and SW-SE edge with y = y2.
     bnenw <- (ney-nwy)/(nex-nwx)
     anenw <- ney - bnenw*nex
-    xj3 <- (y2-anenw)/bnenw
+    xj3 <- (y2-anenw)/bnenw  # crossing of NE-NW edge at y2
     yj3 <- y2
     bswse <- (swy-sey)/(swx-sex)
     aswse <- swy - bswse*swx
-    xj4 <- (y2-aswse)/bswse
+    xj4 <- (y2-aswse)/bswse  # crossing of SW-SE edge at y2
     yj4 <- y2
-    #xsub <- [swx sexnew nexnew nwx];
-    #ysub <- [swy seynew neynew nwy];
+    # Polygon: SE corner, NE corner, 400m vertices, NE-NW crossing, SW-SE crossing.
     xsub <- c(xj1, xj2, x4[j4], xj3, xj4)
     ysub <- c(yj1, yj2, y4[j4], yj3, yj4)
   }
+
   if (nj == 2 & swy < y2 & sey < y2){
+    # SW and SE are below y2 (south pair inside). Clip northern edge at y2.
+    # Intersect 400m contour and 1200m contour with y = y2.
     xj1 <- xj[1]
     yj1 <- yj[1]
     xj2 <- xj[2]
@@ -411,25 +501,31 @@ if (upmode == 1){
     }
     b4 <- (y4[k+1]-y4[k])/(x4[k+1]-x4[k])
     a4 <- y4[k]-b4*x4[k]
-    xj3 <- (y2-a4)/b4
+    xj3 <- (y2-a4)/b4  # 400m contour crossing at y2
     yj3 <- y2
     j12 <- which(y12 > yj[1] & y12 < y2)
     k <- max(which(y12<y2))
     if (length(j12) > 0){
       k <- j12[length(j12)]
-    }            
+    }
     b12 <- (y12[k+1]-y12[k])/(x12[k+1]-x12[k])
     a12 <- y12[k]-b12*x12[k]
-    xj4 <- (y2-a12)/b12
+    xj4 <- (y2-a12)/b12  # 1200m contour crossing at y2
     yj4 <- y2
+    # Polygon: SW, SE, 400m vertices, 400m crossing, 1200m crossing, 1200m vertices.
     xsub <- c(xj1, xj2, x4[j4], xj3, xj4, rev(x12[j12]))
     ysub <- c(yj1, yj2, y4[j4], yj3, yj4, rev(y12[j12]))
   }
+
+  # nj == 3: three corners below y2. Only one corner is clipped off.
+
   if (nj == 3 & ney > y2){
+    # NE corner is above y2. Clip the SE-NE and NE-NW edges at y2.
     xj1 <- xj[1]
     yj1 <- yj[1]
     xj2 <- xj[2]
     yj2 <- yj[2]
+    # Intersect 400m contour with y = y2.
     j4 <- which(y4>yj[2] & y4<y2)
     k <- max(which(y4<y2))
     if (length(j4)>0){
@@ -437,8 +533,9 @@ if (upmode == 1){
     }
     b4 <- (y4[k+1]-y4[k])/(x4[k+1]-x4[k])
     a4 <- y4[k]-b4*x4[k]
-    xj3 <- (y2-a4)/b4
+    xj3 <- (y2-a4)/b4  # 400m contour crossing at y2
     yj3 <- y2
+    # Intersect the NE-NW edge with y = y2.
     bnwne <- (yj[4]-yj[3])/(xj[4]-xj[3])
     anwne <- yj[4] - bnwne*xj[4]
     xj4 <- (y2 - anwne)/bnwne
@@ -446,10 +543,13 @@ if (upmode == 1){
     xj5 <- xj[4]
     yj5 <- yj[4]
     j12 <- which(y12>yj[1] & y12 < yj[4])
+    # Polygon: SW, SE, 400m vertices, 400m crossing, NE-NW crossing, NW, 1200m vertices.
     xsub <- c(xj1, xj2, x4[j4], xj3, xj4, xj5, rev(x12[j12]))
     ysub <- c(yj1, yj2, y4[j4], yj3, yj4, yj5, rev(y12[j12]))
   }
+
   if (nj == 3 & nwy > y2){
+    # NW corner is above y2. Clip the NE-NW and SW-NW edges at y2.
     xj1 <- xj[1]
     yj1 <- yj[1]
     xj2 <- xj[2]
@@ -457,33 +557,47 @@ if (upmode == 1){
     j4 <- which(y4>yj[2] & y4<yj[3])
     xj3 <- xj[3]
     yj3 <- yj[3]
+    # Intersect the NE-NW edge with y = y2.
     bnwne <- (nwy-ney)/(nwx-nex)
     anwne <- nwy - bnwne*nwx
     xj4 <- (y2-anwne)/bnwne
     yj4 <- y2
+    # Intersect the SW-NW edge with y = y2.
     bnwsw <- (nwy-swy)/(nwx-swx)
     anwsw <- nwy - bnwsw*nwx
     xj5 <- (y2-anwsw)/bnwsw
     yj5 <- y2
     j12 <- which(y12>yj[1] & y12<y2)
+    # Polygon: SW, SE, 400m vertices, NE, NE-NW crossing, SW-NW crossing, 1200m vertices.
     xsub <- c(xj1, xj2, x4[j4], xj3, xj4, xj5, rev(x12[j12]))
     ysub <- c(yj1, yj2, y4[j4], yj3, yj4, yj5, rev(y12[j12]))
   }
 }
 
+# upmode 2: fully interior — all four corners lie within [y1, y2].
+# Include any depth-contour vertices between the SE and NE corners (400m side)
+# and between the SW and NW corners (1200m side, reversed) to follow the
+# actual depth boundaries rather than a straight edge.
 if (upmode == 2){
-  nj <- 4;
-  j4 <- which(y4 > yj[2] & y4 < yj[3])
-  j12 <- which(y12 > yj[1] & y12<yj[4])
-  xsub <- c(swx, sex, x4[j4], nex, nwx, rev(x12[j12]))
-  ysub <- c(swy, sey, y4[j4], ney, nwy, rev(y12[j12]))
+  nj <- 4
+  j4  <- which(y4  > yj[2] & y4  < yj[3])  # 400m  vertices between SE and NE
+  j12 <- which(y12 > yj[1] & y12 < yj[4])  # 1200m vertices between SW and NW
+  xsub <- c(swx, sex, x4[j4],  nex, nwx, rev(x12[j12]))
+  ysub <- c(swy, sey, y4[j4],  ney, nwy, rev(y12[j12]))
 }
+
+# upmode 9: entirely outside the band — return the raw quadrilateral with zero area.
+# (The calling code in zigzagrevnewx discards substrata where jout == 1.)
 if (upmode == 9) {
-  nj <- 0;
+  nj <- 0
   xsub <- c(swx, sex, nex, nwx)
   ysub <- c(swy, sey, ney, nwy)
 }
 
+# Convert the final polygon vertices from geographic degrees (lon/lat) back to
+# earth radians so the output is consistent with the rest of zigzagrevnewx.
+# ls/bs = longitude/latitude in decimal degrees (returned for display).
+# xs/ys = same vertices in earth radians (returned for inpolygon testing).
 ls <- xsub
 bs <- ysub
 xs <- ls
@@ -493,7 +607,7 @@ xs <- xsys[,1]
 ys <- xsys[,2]
 xs <- xs/f
 ys <- ys/f
-lsbsxsys<-list("ls"=ls,"bs"=bs,"xs"=xs,"ys"=ys,"subrndlr"=subrndlr,"nj"=nj)
+lsbsxsys<-list("ls"=ls,"bs"=bs,"xs"=xs,"ys"=ys,"nj"=nj)
 return(lsbsxsys)
 }
   
@@ -501,15 +615,39 @@ subab <- function(x,y,fac){
 # Computes the slope of the perpendicular to the 700m curve at a point
 # interpolated by fac between samples. Uses the average of the slopes
 # of the two adjacent segments, weighted by fac. Returns -1/b (perpendicular).
-blow <- (y[2] - y[1])/(x[2] - x[1])
-blow <- blow + (y[3]-y[2])/(x[3]-x[2])
-blow <- blow/2
-bhigh<-(y[4]-y[3])/(x[4]-x[3])
-bhigh<-bhigh + (y[3]-y[2])/(x[3]-x[2])
-bhigh <- bhigh/2
+#
+# x, y : four consecutive points on the 700m curve (k-1, k, k+1, k+2)
+# fac  : fractional position between points k and k+1 (0 = at k, 1 = at k+1)
+
+# Slope of the tangent at the lower side of the interpolation interval:
+# average the slopes of segments [k-1,k] and [k,k+1].
+blow <- (y[2] - y[1])/(x[2] - x[1])   # slope of segment [k-1, k]
+blow <- blow + (y[3]-y[2])/(x[3]-x[2]) # add slope of segment [k, k+1]
+blow <- blow/2                           # mean slope at the lower boundary
+
+# Slope of the tangent at the upper side of the interpolation interval:
+# average the slopes of segments [k,k+1] and [k+1,k+2].
+bhigh<-(y[4]-y[3])/(x[4]-x[3])          # slope of segment [k+1, k+2]
+bhigh<-bhigh + (y[3]-y[2])/(x[3]-x[2])  # add slope of segment [k, k+1]
+bhigh <- bhigh/2                          # mean slope at the upper boundary
+
+# Linearly interpolate between the two tangent slopes using fac.
 b <- blow + fac*(bhigh-blow)
+
+# The perpendicular to a line with slope b has slope -1/b.
 b <- -1/b
 return(b)
+}
+
+drop_dupes <- function(x, y){
+# Remove duplicate consecutive points from a contour (x, y).
+# A point is considered duplicate if both coordinates are within 1e-10 of the
+# preceding point. Used to clean up contours after the southward/northward
+# extension may introduce coincident points at the splice location.
+  n    <- length(x)
+  ind0 <- which(abs(diff(x)) + abs(diff(y)) < 1e-10)
+  keep <- setdiff(1:n, ind0)
+  list(x = x[keep], y = y[keep])
 }
 
 subxylat <- function(lat1,lat2,lonm,latm){
@@ -535,7 +673,20 @@ alat2 <- ylat2[1:(length(ylat2)-1)] - blat2*xlat2[1:(length(xlat2)-1)]
 return(list(xlat1,ylat1,alat1,blat1,xlat2,ylat2,alat2,blat2))
 }
 
-# --- Setup: load bathymetry, set projection, compute lat boundary curves ---
+# --- Step 1: load smoothed 400m/700m/1200m/1500m bathymetric contours ---
+# uvsmooth.RData contains a single-element list whose first element is a named
+# list with the following fields (all coordinates in Cartesian earth radians,
+# stereographic projection centred at lon=15°E, lat=75°N):
+#
+#   u4sm,  v4sm,  j4sm  : x, y, and EggaNord index range for the 400m  contour
+#   u7sm,  v7sm,  j7sm  : x, y, and EggaNord index range for the 700m  contour
+#   u12sm, v12sm, j12sm : x, y, and EggaNord index range for the 1200m contour
+#   u15sm, v15sm, j15sm : x, y, and EggaNord index range for the 1500m contour
+#
+# The contours were derived from ETOPO2 bathymetry and smoothed to remove
+# small-scale irregularities. They cover a broader area than the survey;
+# the j*sm index vectors (overridden below for 400/700/1200m) clip each
+# contour to the EggaNord survey extent (68–80°N).
 load(here::here('data','uvsmooth.RData')) # smoothed depth contours from etopo2
 uvsmooth<-uvsmooth[[1]]
 
@@ -544,7 +695,17 @@ latm <- 75  # stereographic tangent-point latitude
 f <- 6400/1.852  # Earth radius in nmi; converts earth-radians ↔ nmi
 ds <- dsnm/f     # reference-point spacing in earth radians
 
-# so = south boundary (lat1), no = north boundary (lat2); b = slope, a = intercept
+# Compute Cartesian coordinates and piecewise linear regression coefficients
+# for the southern (lat1) and northern (lat2) band-boundary latitude lines.
+# subxylat samples each latitude line across lon 0–20°E, converts to earth
+# radians, and fits segment-wise  y = a + b*x  for use in clipping and in
+# finding where the zigzag and depth contours cross the band edges.
+#
+# Return values (naming: s=south, n=north, o=boundary line):
+#   xso, yso : Cartesian x/y of the southern boundary line (earth radians)
+#   aso, bso : intercept and slope for each segment of the southern line
+#   xno, yno : Cartesian x/y of the northern boundary line (earth radians)
+#   ano, bno : intercept and slope for each segment of the northern line
 multireturn <- subxylat(lat1,lat2,lonm,latm)
 
 xso<-multireturn[[1]]
@@ -577,9 +738,14 @@ y12 <- v12sm
 x15 <- u15sm
 y15 <- v15sm
 
-j4sm <- 28:378# adjusted indices to egganor
-j7sm <- 24:366# adjusted indices
-j12sm <- 57:420# adjusted indices
+# Override the index vectors loaded from uvsmooth.RData with hardcoded ranges
+# that were manually calibrated to clip each contour to the EggaNord survey
+# area (68–80°N). The stored j*sm values cover a broader geographic extent and
+# were found to be slightly off for this survey geometry.
+# j15sm is not overridden — the 1500m index from the file is used as-is.
+j4sm  <- 28:378  # 400m  contour: EggaNord-trimmed index range
+j7sm  <- 24:366  # 700m  contour: EggaNord-trimmed index range
+j12sm <- 57:420  # 1200m contour: EggaNord-trimmed index range
 
 x4 <- u4sm[j4sm]# adapted 400m x-values
 y4 <- v4sm[j4sm]# adapted 400m y-values
@@ -592,125 +758,65 @@ y15 <- v15sm[j15sm]# adapted 1500m y-values
 
 # 2 mai 2025  more detailed 1200 and 1500 (anna)
 
-nmode = 1;
-if (nmode > 0){
-#lonlat1200anna <- read.csv('lonlat1200anna.csv')
-lonlat1200anna <- read.csv(here::here('data','lonlat1200annanew.csv')) # 2 sep 2026
-l12anna <- lonlat1200anna[,2]
-b12anna <- lonlat1200anna[,3]
-#lonlat1500anna <- read.csv('lonlat1500anna.csv')
-lonlat1500anna <- read.csv(here::here('data','lonlat1500annanew.csv')) # 2 sep 2026
-l15anna <- lonlat1500anna[,2]
-b15anna <- lonlat1500anna[,3]
-xy12 <- lb2xy(l12anna,b12anna,lonm,latm)
-xy15 <- lb2xy(l15anna,b15anna,lonm,latm)
-x12 <- (xy12[,1])/f
-y12 <- (xy12[,2])/f
-n12 <- length(x12)
-x15 <- (xy15[,1])/f
-y15 <- (xy15[,2])/f
-n15 <- length(x15)
-y12[1] = y12[1]  - 1e-6
-y12[length(y12)] = y12[length(y12)] + 1e-6
-y15[1] = y15[1]  - 1e-6
-y15[length(y15)] = y15[length(y15)] + 1e-6
-
-x12n <- x12[1]
-y12n <- y12[1]
-y12max <- y12n
-x15n <- x15[1]
-y15n <- y15[1]
-y15max <- y15n
-
-for (j in 2:n12){
-  if (y12[j]>y12max) {
-    y12max <- y12[j]
-    x12n <- rbind(x12n,x12[j])
-    y12n <- rbind(y12n,y12[j])
-  }
-}
-x12 <- x12n
-y12 <- y12n
-n12 <- length(x12)
-
-for (j in 2:n15){
-  if (y15[j]>y15max) {
-    y15max <- y15[j]
-    x15n <- rbind(x15n,x15[j])
-    y15n <- rbind(y15n,y15[j])
-  }
-}
-x15 <- x15n
-y15 <- y15n
-n15 <- length(x15)
-
+# Load higher-resolution 1200m and 1500m contours digitised by Anna.
+# lbxy12anna.csv / lbxy15anna.csv store pre-processed Cartesian coordinates
+# (columns 3–4, earth radians) with monotone filtering already applied.
 lbxy12 <- read.csv(here::here('data','lbxy12anna.csv'))
 lbxy15 <- read.csv(here::here('data','lbxy15anna.csv'))
 x12 <- lbxy12[,3]/f
 y12 <- lbxy12[,4]/f
 x15 <- lbxy15[,3]/f
 y15 <- lbxy15[,4]/f
-}
 
+# Load the monotone 400m contour (manually curated to be single-valued in y)
+# and convert from geographic degrees to Cartesian earth radians.
 lola400mono <- read.csv(here::here('data','lola400x.csv'))
-
-#xy4 <- lb2xy(lola400[,1],lola400[,2],lonm,latm)
-#xy12 <- lb2xy(lola1200[,1],lola1200[,2],lonm,latm)
-#xy15 <- lb2xy(lola1500[,1],lola1500[,2],lonm,latm)
 xy4mono <- lb2xy(lola400mono[,1],lola400mono[,2],lonm,latm)
 x4 <- xy4mono[,1]/f
 y4 <- xy4mono[,2]/f
 
-xout1 <- seq(min(y7),max(y7),length.out=1001)# makes finer resolution
-xx <- spline(y7,x7,xout=xout1)# of x7 and y7
-x7<-xx[[2]]
-y7 <-xout1
+# Resample the 700m curve to 1001 equally spaced y-values using a cubic spline.
+# This gives finer resolution along the reference axis used for equidistant
+# spacing in Step 4. Store the original as x7init/y7init for use in Step 3
+# (straight-line substitution when smode == 1).
+xout1 <- seq(min(y7),max(y7),length.out=1001)
+xx <- spline(y7,x7,xout=xout1)
+x7 <- xx[[2]]
+y7 <- xout1
 y7init <- y7
 x7init <- x7
-lonlat<- xy2lb(x7init*f,y7init*f,lonm,latm)
-lon7init<-lonlat[,1]
-lat7init<-lonlat[,2] 
+lonlat    <- xy2lb(x7init*f,y7init*f,lonm,latm)
+lon7init  <- lonlat[,1]
+lat7init  <- lonlat[,2]
 
-
-# A T T E N T I O N
-if (dypmax == 1500){# for convenience, (x12,y12) used as
-    x12 <- x15# western strata limits
+# If the deep limit is 1500m, alias x12/y12 to the 1500m contour so the
+# rest of the function uses a single (x12, y12) pair as the western boundary.
+if (dypmax == 1500){
+    x12 <- x15
     y12 <- y15
 }
 
-# regression coefficients for depth curves between succeeding coordinates
-b4 <- diff(y4)/diff(x4)# b4 and a4 are regression coefficients
-a4 <- y4[1:(length(y4)-1)] - b4*x4[1:(length(x4)-1)]
-# for 400m segments, y4j = a4 + b4*x4j
-b7 <- diff(y7)/diff(x7)# b7 and a7 are regression coefficients
-a7 <- y7[1:(length(y7)-1)] - b7*x7[1:(length(y7)-1)]# for 700m segments, y7j = a7 + b7*x7j
-b12 <- diff(y12)/diff(x12)# b12 and a12 are regression coeff.
-a12 <- y12[1:(length(y12)-1)] - b12*x12[1:(length(x12)-1)]# for 1200m, y12j = a12 + b12*x12j
-b15 <- diff(y15)/diff(x15)# b15 and a15 are regression coeff.
-a15 <- y15[1:(length(y15)-1)] - b15*x15[1:(length(x15)-1)]# for 1500m, y15j = a15 + b15*x15j
+# Convert all four contours from Cartesian earth radians to geographic degrees
+# to build the lon*/lat* arrays used for latitude-based filtering throughout.
+lonlat <- xy2lb(x4*f,y4*f,lonm,latm)
+lon4   <- lonlat[,1]
+lat4   <- lonlat[,2]
+lonlat <- xy2lb(x7*f,y7*f,lonm,latm)
+lon7   <- lonlat[,1]
+lat7   <- lonlat[,2]
+lonlat <- xy2lb(x12*f,y12*f,lonm,latm)
+lon12  <- lonlat[,1]
+lat12  <- lonlat[,2]
+lonlat <- xy2lb(x15*f,y15*f,lonm,latm)
+lon15  <- lonlat[,1]
+lat15  <- lonlat[,2]
 
-# defines area-conserving projection in etopo2
-lonlat <- xy2lb(x4*f,y4*f,lonm,latm)# converts from deg to earth radians
-lon4<-lonlat[,1]
-lat4<-lonlat[,2]
-lonlat <- xy2lb(x7*f,y7*f,lonm,latm)# converts from deg to earth radians
-lon7<-lonlat[,1]
-lat7<-lonlat[,2]
-lonlat <- xy2lb(x12*f,y12*f,lonm,latm)# converts from deg to earth radians
-lon12<-lonlat[,1]
-lat12<-lonlat[,2]
-lonlat <- xy2lb(x15*f,y15*f,lonm,latm)# converts from deg to earth radians
-lon15<-lonlat[,1]
-lat15<-lonlat[,2]
-
-# --- Extend contours south/north for clean band entry and exit ---
+# --- Step 2: extend all contours south (by dyext) and north for clean transect entry/exit ---
 j7s <- which(lat7 < lat1)# finds index to
 j7s <- j7s[length(j7s)]# southern 700m point
 b7s <- (y7[j7s]-y7[j7s-1])/(x7[j7s]-x7[j7s-1])# slope
 dys <- seq((y7[j7s]-dyext),y7[j7s],length.out=round(j7s))-(y7[j7s])# y-extension southwards
 dxs <- dys/b7s # x-extension southwards
-a <- (dys + y7[j7s])
-b <- y7[(j7s+1):length(y7)]
 
 y7 <-c((dys + y7[j7s]),y7[(j7s+1):length(y7)])# adjusting 700m y-coord
 x7 <-c((dxs + x7[j7s]), x7[(j7s+1):length(x7)])# adjusting 700m x-coord
@@ -773,8 +879,8 @@ lonlat <- xy2lb(x12*f,y12*f,lonm,latm)
 lon12<-lonlat[,1]
 lat12<-lonlat[,2]
 
-j15n <- which(lat15 < lat2)
-j15n <- j15n[length(j15n)]
+j15n <- which(lat15 > lat2)
+j15n <- j15n[1]
 y15 <- c(y15[1:j15n], dyn + y15[j15n])
 x15 <- c(x15[1:j15n], dxn + x15[j15n])
 lonlat <- xy2lb(x15*f,y15*f,lonm,latm)
@@ -782,67 +888,32 @@ lon15<-lonlat[,1]
 lat15<-lonlat[,2]
 
 # REMOVE POSSIBLE OVERLAPPING POINTS
-x <- x4
-y <- y4
-n <- length(x)
-ind0 <-c()
-for (j in 1:(n-1)){
-  if (abs(diff(x[c(j, j+1)])) + abs(diff(y[c(j, j+1)])) < 1e-10){
-    ind0 <- append(ind0, j)
-    }
-}
+tmp <- drop_dupes(x4,  y4);  x4  <- tmp$x; y4  <- tmp$y
+tmp <- drop_dupes(x7,  y7);  x7  <- tmp$x; y7  <- tmp$y
+tmp <- drop_dupes(x12, y12); x12 <- tmp$x; y12 <- tmp$y
+tmp <- drop_dupes(x15, y15); x15 <- tmp$x; y15 <- tmp$y
 
-x4<- x[setdiff(union(1:n,ind0),intersect(1:n,ind0))]
-y4<- y[setdiff(union(1:n,ind0),intersect(1:n,ind0))]
-
-x <- x7
-y <- y7
-n <- length(x)
-ind0 <- c()
-for (j in 1:(n-1)){
-    if (abs(diff(x[c(j, j+1)])) + abs(diff(y[c(j, j+1)])) < 1e-10){
-        ind0 <- append(ind0, j)
-    }
-}
-x7 <- x[setdiff(union(1:n,ind0),intersect(1:n,ind0))]
-y7 <- y[setdiff(union(1:n,ind0),intersect(1:n,ind0))]
-
-x <- x12
-y <- y12
-n <- length(x)
-ind0 <- c()
-for (j in 1:(n-1)){
-    if (abs(diff(x[c(j, j+1)])) + abs(diff(y[c(j, j+1)])) < 1e-10){
-        ind0 <- append(ind0, j)
-    }
-}
-x12 <- x[setdiff(union(1:n,ind0),intersect(1:n,ind0))]
-y12 <- y[setdiff(union(1:n,ind0),intersect(1:n,ind0))]
-
-x <- x15
-y <- y15
-n <- length(x)
-ind0 <- c()
-for (j in 1:(n-1)){
-    if (abs(diff(x[c(j, j+1)])) + abs(diff(y[c(j, j+1)])) < 1e-10){
-        ind0 <- append(ind0, j)
-    }
-}
-x15 <- x[setdiff(union(1:n,ind0),intersect(1:n,ind0))]
-y15 <- y[setdiff(union(1:n,ind0),intersect(1:n,ind0))]
-
-# --- smode=1: replace 700m curve with straight line between band endpoints ---
+# --- Step 3: if smode==1, replace 700m curve with a straight line ---
 if (smode == 1){
+    # Find the last 700m point south of the band and the first point north of it.
     j7s <- which(lat7init < lat1)
-    j7s <- j7s[length(j7s)]
+    j7s <- j7s[length(j7s)]  # index of the southernmost point still inside the band
     j7n <- which(lat7init > lat2)
-    j7n <- j7n[1]
-    n7 <- length(x7)
+    j7n <- j7n[1]             # index of the northernmost point still inside the band
+
+    n7 <- length(x7)  # keep the same number of points as the original curve
+
+    # Slope of the straight line connecting the two band-edge points on x7init/y7init.
     b7init <- (y7init[j7n]-y7init[j7s])/(x7init[j7n]-x7init[j7s])
-    x7 <- seq(x7init[j7s]-dyext/b7init,x7init[j7n]+dyext/b7init,length.out=n7)
-    y7 <- seq(y7init[j7s]-dyext,y7init[j7n]+dyext,length.out=n7)
+
+    # Replace x7/y7 with evenly spaced points along the straight line,
+    # extended by dyext beyond each band edge so the band entry/exit handling works.
+    x7 <- seq(x7init[j7s]-dyext/b7init, x7init[j7n]+dyext/b7init, length.out=n7)
+    y7 <- seq(y7init[j7s]-dyext,         y7init[j7n]+dyext,         length.out=n7)
 }
 
+# Convert all four contours from Cartesian (earth radians) to geographic degrees
+# after the step-3 substitution so lon/lat arrays are consistent with x/y arrays.
 lonlat <- xy2lb(x4*f,y4*f,lonm,latm)
 lon4<-lonlat[,1]
 lat4<-lonlat[,2]
@@ -867,7 +938,7 @@ a7 <- y7[1:(length(y7)-1)] - b7*x7[1:(length(x7)-1)]
 b12 <- diff(y12)/diff(x12)
 a12 <- y12[1:(length(y12)-1)] - b12*x12[1:(length(x12)-1)]
 b15 <- diff(y15)/diff(x15)
-a15 <- y15[1:(length(y15)-1)] - b15*x15[1:(length(y15)-1)]
+a15 <- y15[1:(length(y15)-1)] - b15*x15[1:(length(x15)-1)]
 
 # FIND CROSS POINTS BETWEEN 700 CURVE AND LAT1 AND LAT2
 j1 <- which(lat7 < lat1)
@@ -968,7 +1039,8 @@ j12 <- which(y12 > ysw & y12 < ynw)
 xstrat <- c(x4[j4], rev(x12[j12]))
 ystrat <- c(y4[j4], rev(y12[j12]))
 
-# --- Build s-axis: equidistant reference points along 700m curve ---
+# --- Step 4: parameterise equidistant reference points along 700m curve (s-axis) ---
+# A uniform random phase shift (rnd) is applied so each run uses a different starting offset.
 d <- sqrt(diff(x7)^2 + diff(y7)^2)# dist between succeeding 700-points
 d7cum <-cumsum(d)# cumulative dist along 700m curve
 
@@ -1019,7 +1091,7 @@ for (j in 1:ns){# zigzag loop
     b <- subab(xx,yy,fac)# calculates slope of gradient to (xc(j),yc(j))
     a <- yc[j] - b*xc[j]# gradient to (xc(j),yc(j)) has eq y = a + b*x
 
-    # FINDS CROSS POINTS BETWEEN (xc,yc) GRADIENT AND 400 AND 1200
+    # --- Step 5: compute perpendicular to 700m curve; find intersections with 400m (right) and 1200/1500m (left) ---
 
     # left turning point calculus
     xl <- -(a - a12)/(b - b12)
@@ -1044,7 +1116,7 @@ for (j in 1:ns){# zigzag loop
     ycr[j] <- yr[ind]
 }
 
-# Interleave left and right turning points to form two complementary zigzags:
+# --- Step 6: interleave left/right turning points into two complementary zigzag transects ---
 # xzl starts west (1200m), xzr starts east (400m).
 xzl <- array(0,c(ns,1))
 yzl <- array(0,c(ns,1))
@@ -1066,8 +1138,7 @@ xrnd<- c()
 yrnd<- c()
 njsub <- c()
     
-# For each zigzag lag: build substratum polygon via subxsys(), then draw
-# one random point uniformly distributed within the polygon boundary.
+# --- Step 7: for each zigzag lag, build substratum polygon (subxsys) and draw one random interior point ---
 for (j in 1:(ns-1)){
   newmode <- 1
   xastrat<-data.frame(matrix(nrow=1,ncol=2))

@@ -2,4 +2,5 @@ project:
   type: default
   render:
     - survey_details.qmd
+    - docs/code_description.qmd
   post-render: ./post_render.sh
