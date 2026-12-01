@@ -34,7 +34,6 @@ load(here::here('output','ntrawlbj.RData'))   # trawl hauls in Bjørnøyrenna
 load(here::here('output','tidbjrenna.RData')) # available acoustic survey time Bjørnøyrenna (hr)
 
 ntrawl <- sum(ninstrat)     # total trawl hauls along Eggakanten
-printmode = 0;
 
 # --- CHECK 1: input parameters ---
 stopifnot(
@@ -95,7 +94,7 @@ cat(sprintf("[CHECK 3] Route OK — %d waypoints, bands %s present\n",
             nrow(xyl), paste(sort(unique(xyl[,3])), collapse=",")))
 
 # data2tablenew adds Bjørnøyrenna and builds the full captain-ready route table
-output3<-data2tablenew(xyl,vel,tidbjrenna,ntrawlbj,printmode,bottmode,zigzagout)
+output3 <- data2tablenew(xyl, vel, tidbjrenna, ntrawlbj, bottmode, zigzagout)
 tabdatax<-output3$tabdatax
 
 # --- CHECK 4: full route table ---
@@ -114,12 +113,10 @@ cat(sprintf("[CHECK 4] Route table OK — %d waypoints, lat %.1f–%.1f°N, lon 
             length(tabdatax$lon), min(tabdatax$lat), max(tabdatax$lat),
             min(tabdatax$lon),    max(tabdatax$lon)))
 
-load(here::here('output','xytrawl.RData')) # Egga trawl positions
+#load(here::here('output')) # Egga trawl positions
 xtrawl <- xytrawl[,1]
 ytrawl <- xytrawl[,2]
-xbott <- xtrawl
-ybott <- ytrawl
-lonlat<- xy2lb(xtrawl,ytrawl,lonm,latm)
+
 xtrawlout <- tabdatax$xtrawlout                 # outlier Egga trawl positions (nmi)
 ytrawlout <- tabdatax$ytrawlout
 dtrawlout <- tabdatax$dtrawlout                 # their depths (m)
@@ -176,7 +173,7 @@ for (j in 1:neout){
 }
 dtrawlout <- dtrawl[jtrawlout]
 # Inlier indices = all Egga trawl positions minus the outliers
-jtrawlin <- setdiff(union(1:nein,jtrawlout),intersect(1:nein,jtrawlout))
+jtrawlin <- setdiff(1:nein,jtrawlout)
 xtrawlin <- xtrawl[jtrawlin]
 ytrawlin <- ytrawl[jtrawlin]
 dtrawlin <- dtrawl[jtrawlin]
@@ -221,8 +218,7 @@ ytr[jbj] = ybj75
 dtr[jbj] = 400
 
 # Assign point-type codes: 1=acoustic turning point, 2–4=trawl types
-trtype <- rep(0,ntr)
-trtype[which(trtype == 0)] = 1  # 1) acoustic turning point
+trtype <- rep(1,ntr)            # 1) acoustic turning point
 trtype[jtrin] <- 2              # 2) inlier trawl Egga
 trtype[jtrout] <-3              # 3) outlier trawl Egga
 trtype[jbj] = 4                 # 4) trawl Bjørnøyrenna
@@ -278,8 +274,6 @@ write.csv(ytrawlout,file.path(op,'ytrawlout.csv'))
 write.csv(dtrawlout,file.path(op,'dtrawlout.csv'))
 write.csv(xcross,   file.path(op,'xcross.csv'))
 write.csv(ycross,   file.path(op,'ycross.csv'))
-write.csv(xbott,    file.path(op,'xbott.csv'))
-write.csv(ybott,    file.path(op,'ybott.csv'))
 write.csv(ltr,      file.path(op,'ltr.csv'))
 write.csv(btr,      file.path(op,'btr.csv'))
 write.csv(j0,       file.path(op,'j0.csv'))
@@ -337,14 +331,13 @@ tidbjrenna <- hrcum[ntr-1] - hrcum[ind80+1]
 tidbjrenna_tromso <- hrcum[ntr] - hrcum[ntr-1]
 tid7 <- tidbjrenna
 tid8 <- tidbjrenna_tromso
-tider <- c(tid1,tid2,tid3,tid4,tid5,tid6,tid7,tid8)
 sonetider <- data.frame(soner,c(tid1,tid2,tid3,tid4,tid5,tid6,tid7,tid8),hr)
 save(sonetider,file=here::here('output','sonetider.RData'))
 
 # Round output for readability in the captain's table
 lat <- round(btr*1000)/1000
 lon <- round(ltr*1000)/1000
-dist <- round(distcum*10)/10
+distcum <- round(distcum*10)/10
 distj <- round(distj*10)/10
 hrcum <- round(hrcum*10)/10
 hrj <- round(hrj*10)/10

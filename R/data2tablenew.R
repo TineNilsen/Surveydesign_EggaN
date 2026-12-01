@@ -1,4 +1,4 @@
-data2tablenew <- function(xyl,vel,tidbj,ntrawlbj,printmode,bottmode,zigzagout){
+data2tablenew <- function(xyl,vel,tidbj,ntrawlbj,bottmode,zigzagout){
 # Builds the captain-friendly waypoint table for the full EggaNord survey,
 # including Tromsø departure/arrival and the Bjørnøyrenna leg. The function:
 #   1. Classifies Egga trawl stations as inliers (on acoustic transects) or
@@ -12,7 +12,6 @@ data2tablenew <- function(xyl,vel,tidbj,ntrawlbj,printmode,bottmode,zigzagout){
 #   vel       : ship speed (knots)
 #   tidbj     : available acoustic survey time in Bjørnøyrenna (hours)
 #   ntrawlbj  : number of bottom trawl hauls in Bjørnøyrenna
-#   printmode : 0 = silent; 1 = print route table
 #   bottmode  : 1 = fixed trawl count; 2 = equal coverage (passed to zigzagrectxrev)
 #   zigzagout : list from zigzagbatchrevx()
 #
@@ -46,44 +45,29 @@ z <- zigzagout# se zigzagbatchrev
 lonm <- 15
 latm <- 75
 
-fac <- 6400/1.852
-x97 <- xytrawl[,1]   # trawl x (nmi)
-y97 <- xytrawl[,2]   # trawl y (nmi)
-l97 <- lbdsind[,1]   # trawl longitude (°)
-b97 <- lbdsind[,2]   # trawl latitude (°)
-d97 <- lbdsind[,3]   # trawl depth (m)
-
-ntrawl <- length(x97)
+ntrawl <- length(xtrawl)
 
 # UNORDERED INDEX FOR EGGA TRAWLS IN THE SUCCESSIVE TURNING POINT LOCATIONS
 indtrawl <- rep(0,ntrawl) # xyl-index for original trawlpositions
-ind97 <- lbdsind[,5]      # index to Egga trawl position pool
-dyptrawl <- rep(0,ntrawl) 
+dyptrawl <- rep(0,ntrawl)
 for (j in 1:ntrawl){
-  dj <- sqrt((xyl[,1]-x97[j])^2 + (xyl[,2]-y97[j])^2)
-  indj <- which(dj == min(min(dj)))
-  indj <- indj[1]
+  dj <- sqrt((xyl[,1]-xtrawl[j])^2 + (xyl[,2]-ytrawl[j])^2)
+  indj <- which(dj == min(dj))[1]
   if (dj[indj] < 1e-6){
-    indtrawl[j] <- indj[1]
-    dyptrawl[j] <- d97[j]
+    indtrawl[j] <- indj
+    dyptrawl[j] <- dtrawl[j]
   }
 }
 
 # Identify outlier trawl stations: those whose minimum distance to any xyl
 # waypoint is non-zero (they don't coincide with any acoustic turning point).
-aabb <- sort(indtrawl,index.return=T)
-aa <- aabb$x
-bb <- aabb$ix
 indpos <- which(indtrawl > 0)
-jout <- setdiff(union(1:ntrawl,indpos),intersect(1:ntrawl,indpos))
+jout <- setdiff(1:ntrawl, indpos)
 
 # OUTLIER ROUTE LOCATIONS, ROUTE INDEXING
-l97out <- l97[jout]
-b97out <- b97[jout]
-d97out <- d97[jout]
-xtrawlout <- x97[jout]
-ytrawlout <- y97[jout]
-dtrawlout <- d97out
+xtrawlout <- xtrawl[jout]
+ytrawlout <- ytrawl[jout]
+dtrawlout <- dtrawl[jout]
 
 # tabdata is important output "list" variable
 tabdata<-c()
@@ -128,7 +112,7 @@ xyrnd68_76 <- rbind(xyrnd68,xyrnd705,xyrnd735,xyrnd76)
 j <- as.numeric(is.na(xyrnd68_76[,1]))
 k <- which(j == 0)
 nk <- length(k)
-xyrnd68_76 <- xyrnd68_76[k,]*fac
+xyrnd68_76 <- xyrnd68_76[k,]*f
 indrnd <- rep(0,nk)
 q <- xyrnd68_76
 for (j in 1:nk){
@@ -208,11 +192,8 @@ vrect <- bjrennainput$vrect
 x0bj <- bjrennainput$x0
 y0bj <- bjrennainput$y0
 tet <- bjrennainput$tet
-vel <- bjrennainput$vel
 ifig <- 12
 
-bottmode <- 1
-f <- 6400/1.852
 output<-zigzagrectxrev(xpoly,ypoly,upoly,vpoly,urect,vrect,x0bj,y0bj,tet,vel,tidbj,ifig,ntrawlbj,bottmode,0)
 xbott<-output$xbott
 ybott<-output$ybott
@@ -223,7 +204,7 @@ indbott<-output$indbott
 nbj <- length(xzb)
 indbj <- rep(0,nbj)
 indbj[indbott] <- 2
-indbj[setdiff(union(1:nbj,indbott),intersect(1:nbj,indbott))] <- 1
+indbj[setdiff(1:nbj, indbott)] <- 1
 str1 <- 'turning point'
 str2 <- 'bottom trawl'
 bjstring <- c()
@@ -269,7 +250,6 @@ xyl = rbind(xyl,cbind(xzb75, yzb75, dypbj))
 n <- length(dyp)
 pointmode <- rep(0,n)
 indrndx <- tabdatax$indrndx
-nindnrndx <- length(indrndx)
 trawlstring[indrndx] <- "random point"
 
 pointmode[which(trawlstring == "random point")] <- 3
@@ -288,7 +268,6 @@ tabdatax$pointmode = pointmode
 tabdatax$xyl = xyl
 tabdatax$indrndx = indrndx
 tabdatax$indlat = rbind(0,xyl[,3],0)
-indlat <- tabdatax$indlat
 tabdatax$xbott = xbott
 tabdatax$ybott = ybott
 

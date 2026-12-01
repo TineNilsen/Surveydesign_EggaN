@@ -5,97 +5,25 @@ substratcsvstore <- function(zigzagout) {
 # Output files: output/lonlat68.csv, lonlat705.csv, lonlat735.csv, lonlat76.csv
 # Each CSV has columns: lon (°), lat (°), substratum index.
 
-# --- 68–70.5°N ---
-lon<-c()
-x <- zigzagout$xacstrat68
-n <- length(x)
-for (j in 1:n) {
-  lj <- as.matrix(x[[j]][,2])
-  nj <- length(lj)
-  lon <- rbind(lon,cbind(lj,repmat(j,nj,1)))
-}
-jok <- which(is.na(lon[,1])==0)
-lon <- lon[jok,]
-
-lat = c()
-y <- zigzagout$yacstrat68
-for (j in 1:n) {
-  bj <- as.matrix(y[[j]][,2])
-  lat <- rbind(lat,bj)
-}
-lat = lat[jok,]
-lat <- as.matrix(lat)
-lonlat <- cbind(lon[,1],lat,lon[,2])
-write.csv(lonlat,here::here('output','lonlat68.csv'))
-
-# --- 70.5–73.5°N ---
-lon<-c()
-x <- zigzagout$xacstrat705
-n <- length(x)
-for (j in 1:n) {
-  lj <- as.matrix(x[[j]][,2])
-  nj <- length(lj)
-  lon <- rbind(lon,cbind(lj,repmat(j,nj,1)))
-}
-jok <- which(is.na(lon[,1])==0)
-lon <- lon[jok,]
-
-lat = c()
-y <- zigzagout$yacstrat705
-for (j in 1:n) {
-  bj <- as.matrix(y[[j]][,2])
-  lat <- rbind(lat,bj)
-}
-lat = lat[jok,]
-lat <- as.matrix(lat)
-lonlat <- cbind(lon[,1],lat,lon[,2])
-write.csv(lonlat,here::here('output','lonlat705.csv'))
-
-# --- 73.5–76°N ---
-lon<-c()
-x <- zigzagout$xacstrat735
-n <- length(x)
-for (j in 1:n) {
-  lj <- as.matrix(x[[j]][,2])
-  nj <- length(lj)
-  lon <- rbind(lon,cbind(lj,repmat(j,nj,1)))
-}
-jok <- which(is.na(lon[,1])==0)
-lon <- lon[jok,]
-
-lat = c()
-y <- zigzagout$yacstrat735
-for (j in 1:n) {
-  bj <- as.matrix(y[[j]][,2])
-  lat <- rbind(lat,bj)
-}
-lat = lat[jok,]
-lat <- as.matrix(lat)
-lonlat <- cbind(lon[,1],lat,lon[,2])
-write.csv(lonlat,here::here('output','lonlat735.csv'))
-
-# --- 76–80°N ---
-lon<-c()
-x <- zigzagout$xacstrat76
-n <- length(x)
-for (j in 1:n) {
-  lj <- as.matrix(x[[j]][,2])
-  nj <- length(lj)
-  lon <- rbind(lon,cbind(lj,repmat(j,nj,1)))
-}
-jok <- which(is.na(lon[,1])==0)
-lon <- lon[jok,]
-
-lat = c()
-y <- zigzagout$yacstrat76
-for (j in 1:n) {
-  bj <- as.matrix(y[[j]][,2])
-  lat <- rbind(lat,bj)
-}
-lat = lat[jok,]
-lat <- as.matrix(lat)
-lonlat <- cbind(lon[,1],lat,lon[,2])
-write.csv(lonlat,here::here('output','lonlat76.csv'))
+write_band_csv <- function(xacstrat, yacstrat, outfile) {
+  lon <- c()
+  n <- length(xacstrat)
+  for (j in 1:n) {
+    lj <- as.matrix(xacstrat[[j]][,2])  # col 2 = decimal degrees
+    lon <- rbind(lon, cbind(lj, repmat(j, length(lj), 1)))
+  }
+  jok <- which(!is.na(lon[,1]))
+  lon <- lon[jok,]
+  lat <- c()
+  for (j in 1:n) {
+    lat <- rbind(lat, as.matrix(yacstrat[[j]][,2]))
+  }
+  lonlat <- cbind(lon[,1], lat[jok,], lon[,2])
+  write.csv(lonlat, here::here('output', outfile))
 }
 
-
+write_band_csv(zigzagout$xacstrat68,  zigzagout$yacstrat68,  'lonlat68.csv')
+write_band_csv(zigzagout$xacstrat705, zigzagout$yacstrat705, 'lonlat705.csv')
+write_band_csv(zigzagout$xacstrat735, zigzagout$yacstrat735, 'lonlat735.csv')
+write_band_csv(zigzagout$xacstrat76,  zigzagout$yacstrat76,  'lonlat76.csv')
+}

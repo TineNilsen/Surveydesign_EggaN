@@ -25,7 +25,8 @@ cc  <- cos(c)
 sc  <- sin(c)
 
 # Inverse stereographic formulas for latitude and longitude.
-arglat <- cc*slatm + ynm*sc*clatm/rho
+arglat <- cc*slatm + ynm*sc*clatm/rho              # rho = 0 exactly at the tangent point (lon=15, lat=75) — division below produces NaN there, but this point lies outside the survey area.
+rho <- sqrt(xnm^2 + ynm^2)
 arglon <- xnm*sc/(rho*clatm*cc - ynm*slatm*sc)
 latrad <- asin(arglat)
 lonrad <- lonm + atan(arglon)

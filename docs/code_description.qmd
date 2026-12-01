@@ -81,22 +81,22 @@ re-exports substratum boundaries in an alternative CSV format from
 | Script | Lines |
 |--------|------:|
 | `zigzagrevnewx.R` | 1300 |
-| `enrunelvarfinal.R` | 371 |
-| `stratcumnew.R` | 350 |
-| `mindist.R` | 316 |
-| `data2tablenew.R` | 298 |
+| `enrunelvarfinal.R` | 365 |
+| `stratcumnew.R` | 83 |
+| `mindist.R` | 93 |
+| `data2tablenew.R` | 276 |
 | `zigzagrectxrev.R` | 261 |
-| `zigzagbatchrevx.R` | 218 |
-| `subindout.R` | 221 |
-| `travsalex.R` | 221 |
+| `zigzagbatchrevx.R` | 204 |
+| `subindout.R` | 212 |
+| `travsalex.R` | 209 |
 | `enruninput.R` | 128 |
-| `substratcsvstore.R` | 101 |
+| `substratcsvstore.R` | 30 |
 | `acstrat2csv.R` | 88 |
 | `Trawlposcreate.R` | 60 |
 | `indcreate.R` | 36 |
 | `xy2lb.R` | 36 |
 | `lb2xy.R` | 30 |
-| **Total** | **4035** |
+| **Total** | **3569** |
 
 ---
 

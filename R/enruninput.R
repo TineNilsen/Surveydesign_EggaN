@@ -30,11 +30,11 @@ enruninput <- function(newmode){
                 '2 = dyext (lat extension beyond band edge, radians)',
                 '3 = ntrawlbj (trawl hauls in Bjørnøyrenna)',
                 '4 = tidbjrenna (Bjørnøyrenna time budget, hours)')
-  katnum <- c('10','.035','10','40')
-  vel <- 10       # ship speed (knots)
-  dyext <- .035   # lat extension beyond band edge, used to define transect end points
-  ntrawlbj <- 10  # trawl hauls in Bjørnøyrenna
-  tidbjrenna <- 40  # time budget (hours) for Bjørnøyrenna
+  katnum <- c('10','.035','10','40')   
+  # katnum(1) = vel, ship velocity (knots), 
+  # katnum(2) = dyext, lat extension beyond band edge, used to define transect end points, 
+  # katnum(3) = ntrawlbj, trawl hauls in Bjørnøyrenna,
+  # katnum(4) = tidbjrenna, Bjørnøyrenna time budget, hours,
   
   # --- Interactive override loops ---
   # Each group shows the current values and loops until the user enters 0.
@@ -122,7 +122,7 @@ enruninput <- function(newmode){
   save(ntrawlbj,  file = here::here('output', 'ntrawlbj.RData'))
   save(tidbjrenna,file = here::here('output', 'tidbjrenna.RData'))
   
-  inputout <- list("ninstrat"=ninstrat,"dsnm"=dsnm,"dypmax"=dypmax,"smode"=smode,"dyext"=dyext,"ntrawlbj"=ntrawlbj,"tidbjrenna"=tidbjrenna)
+  inputout <- list("ninstrat"=ninstrat,"dsnm"=dsnm,"dypmax"=dypmax,"smode"=smode,"vel"=vel, "dyext"=dyext,"ntrawlbj"=ntrawlbj,"tidbjrenna"=tidbjrenna)
   return(inputout)
 }
 

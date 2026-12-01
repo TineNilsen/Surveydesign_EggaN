@@ -35,7 +35,7 @@ lo <- tabdata$lon[seq(2,(length(tabdata$lon)-1))]
 la <- tabdata$lat[seq(2,(length(tabdata$lat)-1))]
 dd <- tabdata$dyp[seq(2,(length(tabdata$dyp)-1))]
 
-strbottomtrawl <- 'bottom trawl '
+strbottomtrawl <- 'bottom trawl'
 strturningpoint <- 'turning point'
 s <- tabdata$trawlstring[seq(2,length(tabdata$trawlstring)-1)]
 stromso <- tabdata$trawlstring[1]
@@ -100,9 +100,7 @@ for (j in 1:n0){
 
 # Sort outliers by their insertion position so splicing is order-consistent
 n <- dim(xyl)[1]
-aabb <- sort(indcross,index.return=T)
-aa<-aabb$x
-bb<-aabb$ix
+bb <- sort(indcross, index.return=T)$ix
 xc <- xcross[bb]
 yc <- ycross[bb]
 xt <- x0[bb]
@@ -158,19 +156,14 @@ z <- zigzagout
 
 # Re-index random acoustic turning points to their new positions in the
 # updated xyl (after detour splicing may have shifted indices).
-dimq <- dim(q)
-lenq <- dimq[1]
-
-nq <- lenq# q = xyrnd68_76
+nq <- nrow(q)   # q = xyrnd68_76
 indrndx <- rep(0,nq)
-drndx <- rep(1,nq)
 
 for (j in 1:nq) {
   dj <- sqrt((x - q[j,1])^2 + (y - q[j,2])^2)
   k <- which.min(dj)
   if (min(dj[k[1]]) < 1e-10){
     indrndx[j] <- k[1]
-    drndx[j] <- dj[k[1]]
   }
 }
 indrndx <- sort(indrndx)
@@ -180,14 +173,12 @@ indrndx <- indrndx[which(indrndx > 0)]
 # Re-index in-track trawl stations to their new positions in the updated xyl.
 ntrawl <- length(xtrawl)
 indtrawlx <- rep(0,ntrawl)
-dtrawlx <- rep(1,ntrawl)
 
 for (j in 1:ntrawl){
   dj <- sqrt((x - xtrawl[j])^2 + (y - ytrawl[j])^2)
   k <- which(dj==min(dj))
   if (min(dj) < 1e-10){
     indtrawlx[j] <- k[1]
-    dtrawlx[j] <- dj[k[1]]
   }
 }
 indtrawlx <- sort(indtrawlx)
@@ -196,7 +187,7 @@ indtrawlx <- sort(indtrawlx)
 # nor trawl stations (complement of their union).
 n <- length(x)
 
-indturnx<-setdiff(union(1:n,union(indrndx, indtrawlx)),intersect(1:n,union(indrndx, indtrawlx)))
+indturnx <- setdiff(1:n, union(indrndx, indtrawlx))
 indturnx <- indturnx[seq(2:(length(indturnx)-1))]
 
 # Build updated tabdatax: Tromsø prepended/appended, all indices updated.

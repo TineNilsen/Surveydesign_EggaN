@@ -43,8 +43,8 @@ smode705 <- smode[2]
 smode735 <- smode[3]
 smode76 <- smode[4]
 
-lat1 <- 68-.0
-lat2 <- 70.5+.0
+lat1 <- 68
+lat2 <- 70.5
 output <- zigzagrevnewx(lat1,lat2,dsnm68,dypmax68,dyext,smode68)
 
 xc68<-output$xc
@@ -57,23 +57,20 @@ xzl68<-output$xzl
 yzl68<-output$yzl
 xzr68<-output$xzr
 yzr68<-output$yzr
-xstrat68<-output$xstrat
-ystrat68<-output$ystrat
 xacstrat68<-output$xacstrat
 yacstrat68<-output$yacstrat
 xrnd68<-output$xrnd
 yrnd68<-output$yrnd
-xyedge68<-output$xyedge
 xyls68<-output$xyls
 xyln68<-output$xyln
 xyrs68<-output$xyrs
 xyrn68<-output$xyrn
 njsub68 <- output$njsub
 
-lat1 <- 70.5-.0
-lat2 <- 73.5+.0
+lat1 <- 70.5
+lat2 <- 73.5
 output <- zigzagrevnewx(lat1,lat2,dsnm705,dypmax705,dyext,smode705)
-  
+
 xc705<-output$xc
 yc705<-output$yc
 xcl705<-output$xcl
@@ -84,21 +81,18 @@ xzl705<-output$xzl
 yzl705<-output$yzl
 xzr705<-output$xzr
 yzr705<-output$yzr
-xstrat705<-output$xstrat
-ystrat705<-output$ystrat
 xacstrat705<-output$xacstrat
 yacstrat705<-output$yacstrat
 xrnd705<-output$xrnd
 yrnd705<-output$yrnd
-xyedge705<-output$xyedge
 xyls705<-output$xyls
 xyln705<-output$xyln
 xyrs705<-output$xyrs
 xyrn705<-output$xyrn
 njsub705 <- output$njsub
 
-lat1 <- 73.5-.0
-lat2 <- 76+.0
+lat1 <- 73.5
+lat2 <- 76
 output <- zigzagrevnewx(lat1,lat2,dsnm735,dypmax735,dyext,smode735)
 
 xc735<-output$xc
@@ -111,21 +105,18 @@ xzl735<-output$xzl
 yzl735<-output$yzl
 xzr735<-output$xzr
 yzr735<-output$yzr
-xstrat735<-output$xstrat
-ystrat735<-output$ystrat
 xacstrat735<-output$xacstrat
 yacstrat735<-output$yacstrat
 xrnd735<-output$xrnd
 yrnd735<-output$yrnd
-xyedge735<-output$xyedge
 xyls735<-output$xyls
 xyln735<-output$xyln
 xyrs735<-output$xyrs
 xyrn735<-output$xyrn
 njsub735 <- output$njsub
 
-lat1 <- 76-.0
-lat2 <- 80+.0
+lat1 <- 76
+lat2 <- 80
 output <- zigzagrevnewx(lat1,lat2,dsnm76,dypmax76,dyext,smode76)
 
 xc76<-output$xc
@@ -138,13 +129,10 @@ xzl76<-output$xzl
 yzl76<-output$yzl
 xzr76<-output$xzr
 yzr76<-output$yzr
-xstrat76<-output$xstrat
-ystrat76<-output$ystrat
 xacstrat76<-output$xacstrat
 yacstrat76<-output$yacstrat
 xrnd76<-output$xrnd
 yrnd76<-output$yrnd
-xyedge76<-output$xyedge
 xyls76<-output$xyls
 xyln76<-output$xyln
 xyrs76<-output$xyrs
@@ -214,5 +202,3 @@ zigzagout$njsub76 <- njsub76
 
 return(zigzagout)
 }
-
-

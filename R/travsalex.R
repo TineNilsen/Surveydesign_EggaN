@@ -51,16 +51,16 @@ list(de = de, j = j)
 }
 
 
-reverse <- function(ind, ind1, ind2, j, n) {
+reverse <- function(ind, j, n) {
 # Applies the 2-opt reversal: flips the order of indices between j[1] and j[2].
-indnew <- ind1
+indnew <- seq_len(n)
 indnew[j[1]:j[2]] <- seq(j[2], j[1], len = abs(j[1]-j[2]) + 1)
 indnew <- ind[indnew]
 list(indnew = indnew)
 }
 
 
-transcost <- function(x, y, ind, ind2, n) {
+transcost <- function(x, y, ind, n) {
 # 3-opt move (transport): computes the change in tour length (de) from cutting
 # the sub-sequence [j[1]:j[2]] and reinserting it after a randomly chosen
 # position j[3] outside the segment.
@@ -104,7 +104,7 @@ list(de = de, j = j)
 }
 
 
-transport <- function(ind, ind2, j, n) {
+transport <- function(ind, j, n) {
 # Applies the 3-opt transport: removes segment [j[1]:j[2]] from its current
 # position and inserts it after j[3]. Handles both j[3]<j[1] and j[3]>j[1].
 n1 <- j[2] - j[1] + 1               # length of moved segment
@@ -146,35 +146,24 @@ travsalesor19 <- function(n, x, y, tfac, it1, it2, t0){
 #   distbetween : vector of segment lengths in the final tour
 #   distcum     : total tour length
 
-ifast <- 1
-
 if (it1 == 1) {
   t0 <- init(x, y, n, tfac)
 }
 t0 <- t0$t0
 
-ind   <- 1:n
-ind1  <- ind
-ind2  <- c(ind, ind)   # doubled index array used by transport()
+ind <- 1:n
 
 t        <- t0 * tfac
 nsuccmax <- 100        # stop inner loop after this many accepted moves
-nitmax   <- 1000
 
-if (ifast > 0) {
-  nsuccmax <- 100
-  nitmax   <- 1000
-}
 indnew <- ind
 
 # tf: geometric cooling factor so t decays from t0 to ~0.5 over it2 iterations.
 tf    <- (0.5/t0)^(1/n)
 dist2 <- sqrt(diff(x)^2 + diff(y)^2)
 dist3 <- sum(sqrt(diff(x)^2 + diff(y)^2))
-dist1 <- 0
 
 for (it in it1:it2) {
-  dist1  <- dist2
   t      <- t * tf       # cool the temperature
   nsucc  <- 0
   nit    <- 0
@@ -186,35 +175,34 @@ for (it in it1:it2) {
 
     if (imod <= 0.5) {
       # --- 2-opt: reverse a random sub-sequence ---
-      out  <- revcost(x, y, ind, n)
-      de   <- out$de
-      j4   <- out$j
+      out <- revcost(x, y, ind, n)
+      de  <- out$de
+      j4  <- out$j
       # Accept if improvement, or probabilistically if worsening (Metropolis).
       if (de < 0 | runif(1) < exp(-de/t)) {
         nsucc  <- nsucc + 1
-        indnew <- reverse(ind, ind1, ind2, j4, n)$indnew
+        indnew <- reverse(ind, j4, n)$indnew
         ind    <- indnew
       }
     }
 
     if (imod > 0.5) {
       # --- 3-opt: transport a random sub-sequence to a new position ---
-      out  <- transcost(x, y, ind, ind2, n)
-      de   <- out$de
-      j6   <- out$j
+      out <- transcost(x, y, ind, n)
+      de  <- out$de
+      j6  <- out$j
       if (de < 0 | runif(1) < exp(-de/t)) {
         nsucc <- nsucc + 1
         if (de == 0) { indnew <- ind }
         if (de != 0) {
-          indnew <- transport(ind, ind2, j6, n)$indnew
+          indnew <- transport(ind, j6, n)$indnew
         }
         ind <- indnew
       }
     }
   }
-  dist2  <- sqrt(diff(x[ind])^2 + diff(y[ind])^2)
-  dist3  <- sum(sqrt(diff(x[ind])^2 + diff(y[ind])^2))
-  indxy  <- ind
+  dist2 <- sqrt(diff(x[ind])^2 + diff(y[ind])^2)
+  dist3 <- sum(sqrt(diff(x[ind])^2 + diff(y[ind])^2))
 }
 outputlist <- list("ind"=ind, "distbetween"=dist2, "distcum"=dist3)
 return(outputlist)

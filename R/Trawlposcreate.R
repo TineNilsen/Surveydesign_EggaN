@@ -27,30 +27,30 @@ if (length(j705) > 0) {
   eggalat[j705[1]] = 70.5 - .0001
 }
 
-lonm <- 15
-latm <- 75
+lonm <- 15       # stereographic tangent-point longitude
+latm <- 75       # stereographic tangent-point latitude
 
-lbdsind <-c()
-aa<-array()
-bb<-array()
+lbdsind <- c()  # accumulator, station rows appended by rbind in each stratum iteration
+bb <- array()
 
+# Loop over the 15 strata that have candidate positions (stratum 16 has none).
 for (jstrat in 1:15){
     k <- which(eggastrat == jstrat)   # pool indices for this stratum
-    nk <- length(k)
-    njstrat <- ninstrat[jstrat]
+    nk <- length(k)                   # pool size for this stratum
+    njstrat <- ninstrat[jstrat]       # requested draw size
     njstrat <- min(njstrat,nk)        # never draw more than available
-    ab <- sort(runif(nk),index.return=T)
-    aa<-ab$x
-    bb<-ab$ix                         # random rank order within stratum
-    indj <- k[bb[1:njstrat]]          # selected pool indices
+    bb <- sort(runif(nk),index.return=T)$ix  # random permutation of pool indices via sort of uniform draws
+    indj <- k[bb[1:njstrat]]          # first njstrat ranks → selected pool indices
+    # Append selected stations (lon, lat, depth, stratum, pool index) to output matrix.
     lbdsind <- rbind(lbdsind,as.array(cbind(eggalon[indj], eggalat[indj], eggadyp[indj], eggastrat[indj], indj)))
 }
-colnames(lbdsind)<-c('eggalon','eggalat','eggadyp','eggastrat','indj')
+
+colnames(lbdsind) <- c('eggalon','eggalat','eggadyp','eggastrat','indj')
 lon <- lbdsind[,1]
 lat <- lbdsind[,2]
 dyp <- lbdsind[,3]
-strat <- lbdsind[,4]
 
+# Convert lon/lat to Cartesian coordinates and save outputs.
 xytrawl <- lb2xy(lon,lat,lonm,latm)
 xydtrawl <- cbind(xytrawl,dyp)
 save(xytrawl,file=here::here('output','xytrawl.RData'))
