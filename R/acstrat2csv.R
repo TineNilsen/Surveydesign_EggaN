@@ -12,78 +12,29 @@ acstrat2csv <- function(){
 zigzagout <- readRDS(here::here('output','zigzagout.RData'))
 z <- zigzagout
 
-# --- 68–70.5 deg N ---
-x68 <- z$xacstrat68
-y68 <- z$yacstrat68
-n <- length(x68)
-xy68 <- c()
-for (j in 1:n){
-  lj <- x68[[j]][,2]      # column 2 = decimal degrees
-  bj <- y68[[j]][,2]
-  nj <- rep(j, length(lj))
-  rowj <- cbind(lj, bj, nj)
-  xy68 <- rbind(xy68, rowj)
+build_band_xy <- function(xacstrat, yacstrat) {
+  xy <- c()
+  for (j in 1:length(xacstrat)) {
+    lj <- xacstrat[[j]][,2]
+    bj <- yacstrat[[j]][,2]
+    xy <- rbind(xy, cbind(lj, bj, rep(j, length(lj))))
+  }
+  xy[which(is.nan(xy[,1])),] <- -1
+  xy
 }
-jj <- as.numeric(which(is.nan(xy68[,1])))
-xy68[jj,] <- -1            # replace NaN substrata with sentinel -1
 
-# --- 70.5–73.5 deg N ---
-x705 <- z$xacstrat705
-y705 <- z$yacstrat705
-n <- length(x705)
-xy705 <- c()
-for (j in 1:n){
-  lj <- x705[[j]][,2]
-  bj <- y705[[j]][,2]
-  nj <- rep(j, length(lj))
-  rowj <- cbind(lj, bj, nj)
-  xy705 <- rbind(xy705, rowj)
-}
-jj <- as.numeric(which(is.nan(xy705[,1])))
-xy705[jj,] <- -1
+xy68  <- build_band_xy(z$xacstrat68,  z$yacstrat68)
+xy705 <- build_band_xy(z$xacstrat705, z$yacstrat705)
+xy735 <- build_band_xy(z$xacstrat735, z$yacstrat735)
+xy76  <- build_band_xy(z$xacstrat76,  z$yacstrat76)
 
-# --- 73.5–76 deg N ---
-x735 <- z$xacstrat735
-y735 <- z$yacstrat735
-n <- length(x735)
-xy735 <- c()
-for (j in 1:n){
-  lj <- x735[[j]][,2]
-  bj <- y735[[j]][,2]
-  nj <- rep(j, length(lj))
-  rowj <- cbind(lj, bj, nj)
-  xy735 <- rbind(xy735, rowj)
-}
-jj <- as.numeric(which(is.nan(xy735[,1])))
-xy735[jj,] <- -1
+write.csv(xy68,  here::here('output','xy68.csv'))
+write.csv(xy705, here::here('output','xy705.csv'))
+write.csv(xy735, here::here('output','xy735.csv'))
+write.csv(xy76,  here::here('output','xy76.csv'))
 
-# --- 76–80 deg N ---
-x76 <- z$xacstrat76
-y76 <- z$yacstrat76
-n <- length(x76)
-xy76 <- c()
-for (j in 1:n){
-  lj <- x76[[j]][,2]
-  bj <- y76[[j]][,2]
-  nj <- rep(j, length(lj))
-  rowj <- cbind(lj, bj, nj)
-  xy76 <- rbind(xy76, rowj)
-}
-jj <- as.numeric(which(is.nan(xy76[,1])))
-xy76[jj,] <- -1
-
-write.csv(xy68, here::here('output','xy68.csv'))
-write.csv(xy705,here::here('output','xy705.csv'))
-write.csv(xy735,here::here('output','xy735.csv'))
-write.csv(xy76, here::here('output','xy76.csv'))
-
-xyrn76=z$xyrn76
-xyzl735=z$xyzl735
-xyzr735=z$xyzr735
-xacstrat735=z$xacstrat735
-yacstrat735=z$yacstrat735
 out = list("xy68"=xy68,"xy705"=xy705,"xy735"=xy735,"xy76"=xy76,
-           "xyzl735"=xyzl735,"xyzr735"=xyzr735,"xyrn76"=xyrn76,
-           "xacstrat735"=xacstrat735,"yacstrat735"=yacstrat735)
+           "xyzl735"=z$xyzl735,"xyzr735"=z$xyzr735,"xyrn76"=z$xyrn76,
+           "xacstrat735"=z$xacstrat735,"yacstrat735"=z$yacstrat735)
 return(out)
 }

@@ -1,0 +1,289 @@
+---
+title: "EggaNord Survey Design — Code Revision Summary"
+date: "2026-12-01"
+format:
+  pdf:
+    toc: true
+    number-sections: true
+    geometry: margin=2.5cm
+    fontsize: 11pt
+---
+
+# Overview
+
+This document summarises the structural revisions applied to the R scripts in the EggaNord survey design pipeline (`R/`). The focus is on refactoring and bug fixes. Removal of dead variables and simplification of redundant expressions are not covered here.
+
+All scripts are sourced by `run_survey.qmd` and executed inside `enrunelvarfinal()`. The pipeline order is:
+
+| Step | Script | Purpose |
+|------|--------|---------|
+| 1 | `enruninput.R` | Parameter input and defaults |
+| 2 | `Trawlposcreate.R` | Random trawl station draw |
+| 3 | `zigzagbatchrevx.R` | Acoustic zigzag transects (4 bands) |
+| 4 | `substratcsvstore.R` | Write substratum boundary CSVs |
+| 5 | `stratcumnew.R` | Assemble strata + assign trawl stations |
+| 6 | `mindist.R` | Shortest-route optimisation |
+| 7 | `data2tablenew.R` | Full captain-ready waypoint table |
+| 8 | `enrunelvarfinal.R` | Top-level pipeline; writes output files |
+
+Standalone utility: `acstrat2csv.R` (not called by `enrunelvarfinal`).
+
+---
+
+# Helper function refactors
+
+The most significant structural changes were the extraction of repeated per-band code blocks into helper functions. In four scripts, the same logic appeared verbatim four (or eight) times, differing only in the band identifier. Each was replaced by a single helper defined inside the outer function and called once per band.
+
+## `substratcsvstore.R`
+
+**Before:** Four identical blocks, one per latitude band (68, 70.5, 73.5, 76°N), each building a lon/lat/index matrix and writing a CSV. ~100 lines.
+
+**After:** A single `write_band_csv` helper handles the loop, NaN filtering, and `write.csv` call. The body reduces to four one-line calls:
+
+```r
+write_band_csv <- function(xacstrat, yacstrat, outfile) {
+  lon <- c()
+  n <- length(xacstrat)
+  for (j in 1:n) {
+    lj <- as.matrix(xacstrat[[j]][,2])
+    lon <- rbind(lon, cbind(lj, repmat(j, length(lj), 1)))
+  }
+  jok <- which(!is.na(lon[,1]))
+  lon <- lon[jok,]
+  lat <- c()
+  for (j in 1:n) {
+    lat <- rbind(lat, as.matrix(yacstrat[[j]][,2]))
+  }
+  lonlat <- cbind(lon[,1], lat[jok,], lon[,2])
+  write.csv(lonlat, here::here('output', outfile))
+}
+
+write_band_csv(zigzagout$xacstrat68,  zigzagout$yacstrat68,  'lonlat68.csv')
+write_band_csv(zigzagout$xacstrat705, zigzagout$yacstrat705, 'lonlat705.csv')
+write_band_csv(zigzagout$xacstrat735, zigzagout$yacstrat735, 'lonlat735.csv')
+write_band_csv(zigzagout$xacstrat76,  zigzagout$yacstrat76,  'lonlat76.csv')
+```
+
+Result: ~100 lines → 30 lines.
+
+## `stratcumnew.R`
+
+**Before:** Eight nearly identical blocks — one per band (4) per zigzag direction (left/right). Each block determined substratum boundary points, ran `inpolygon` to find trawl stations inside the polygon, and assembled a per-substratum list. ~343 lines.
+
+**After:** A single `build_strat` helper replaces all eight blocks. It takes the zigzag turning points, random waypoints, corner coordinates, substratum polygon lists, and trawl positions as arguments, and returns the assembled strata list:
+
+```r
+build_strat <- function(xyz, xyrnd, xys_corner, xyn_corner, njsub,
+                        xacstrat, yacstrat, x97, y97) {
+  jsin   <- which(xyz[,2] > xys_corner[2] & xyz[,2] < xyn_corner[2])
+  jstrat <- seq(jsin[1]-1, jsin[length(jsin)])
+  strat  <- vector(mode = "list", length = length(jstrat))
+  for (js in 1:length(jstrat)) {
+    k   <- jstrat[js]
+    xys <- if (js == 1)              xys_corner else xyz[k,]
+    xyn <- if (js == length(jstrat)) xyn_corner else xyz[k+1,]
+    xs  <- as.vector(xacstrat[[k]][,1])
+    ys  <- as.vector(yacstrat[[k]][,1])
+    inn <- which(inpolygon(x97, y97, xs, ys) == 1)
+    strat[[js]] <- list(
+      xys = as.array(xys), xyn = as.array(xyn), nj = njsub[k],
+      xyrnd = as.array(xyrnd[k,]), inn = as.array(inn),
+      xyt = as.matrix(cbind(x97[inn], y97[inn])),
+      xs = as.array(xs), ys = as.array(ys)
+    )
+  }
+  strat
+}
+```
+
+Called eight times, once per band/direction combination:
+
+```r
+strat68l  <- build_strat(z$xyzl68,  z$xyrnd68,  z$xyls68,  z$xyln68,  ...)
+strat68r  <- build_strat(z$xyzr68,  z$xyrnd68,  z$xyrs68,  z$xyrn68,  ...)
+# ... (6 more calls)
+```
+
+Result: ~343 lines → 83 lines.
+
+## `mindist.R`
+
+**Before:** Four identical blocks — one per latitude band — each selecting left/right zigzag direction, looping over substrata, and appending waypoints to `xyl` with the band label (1–4). ~316 lines after earlier dead code removal.
+
+**After:** A single `process_band` helper handles the substratum loop. It closes over `mth`, `fac`, `tfac`, `it1`, `it2`, `t0` from the enclosing `mindist` scope via R's lexical scoping:
+
+```r
+process_band <- function(strat_l, strat_r, lr_val, label, xyl) {
+  s <- strat_l
+  if (lr_val > .5) s <- strat_r
+  n <- length(s)
+  for (j in 1:n) {
+    # ... substratum loop (exhaustive or SA solver) ...
+  }
+  xyl
+}
+
+xyl <- c()
+xyl <- process_band(strata$strat68l,  strata$strat68r,  lr[1], 1, xyl)
+xyl <- process_band(strata$strat705l, strata$strat705r, lr[2], 2, xyl)
+xyl <- process_band(strata$strat735l, strata$strat735r, lr[3], 3, xyl)
+xyl <- process_band(strata$strat76l,  strata$strat76r,  lr[4], 4, xyl)
+```
+
+Result: ~239 lines → 83 lines.
+
+## `acstrat2csv.R`
+
+**Before:** Four identical blocks building lon/lat/index matrices from `xacstrat`/`yacstrat` lists, with NaN replacement. ~89 lines.
+
+**After:** A `build_band_xy` helper:
+
+```r
+build_band_xy <- function(xacstrat, yacstrat) {
+  xy <- c()
+  for (j in 1:length(xacstrat)) {
+    lj <- xacstrat[[j]][,2]
+    bj <- yacstrat[[j]][,2]
+    xy <- rbind(xy, cbind(lj, bj, rep(j, length(lj))))
+  }
+  xy[which(is.nan(xy[,1])),] <- -1
+  xy
+}
+
+xy68  <- build_band_xy(z$xacstrat68,  z$yacstrat68)
+# ... (3 more calls)
+```
+
+Result: ~89 lines → 40 lines.
+
+---
+
+# Function signature cleanup
+
+## `travsalex.R`
+
+The three helper functions (`reverse`, `transcost`, `transport`) carried unused parameters inherited from an earlier version of the code.
+
+- `reverse(ind, ind1, ind2, j, n)` → `reverse(ind, j, n)`: `ind1` and `ind2` were never read inside the function. The working variable `indnew <- seq_len(n)` is now initialised inside `reverse` rather than being passed in.
+- `transcost(x, y, ind, ind2, n)` → `transcost(x, y, ind, n)`: `ind2` unused.
+- `transport(ind, ind2, j, n)` → `transport(ind, j, n)`: `ind2` unused.
+
+All three call sites in `travsalesor19` were updated accordingly.
+
+## `data2tablenew.R`
+
+Three parameters in the function signature were removed or corrected:
+
+**`printmode`** (silent/verbose flag): received as a parameter but never referenced in the function body. Removed from signature and from the call in `enrunelvarfinal.R`.
+
+**`vel`** and **`bottmode`**: both were silently overwritten inside the function before first use (see Section 3), making the passed-in values unreachable. The overwriting lines were removed so the caller's values propagate correctly. The signatures are unchanged; the fix is inside the body.
+
+---
+
+# Bug fixes
+
+## `data2tablenew.R` — ship speed (`vel`) not reaching Bjørnøyrenna
+
+**Problem:** `enrunelvarfinal.R` loads the user-specified ship speed from `output/vel.RData` and passes it to `data2tablenew()`. However, `data2tablenew.R` contained the line:
+
+```r
+vel <- bjrennainput$vel   # line 211 (original)
+```
+
+This overwrote the user-supplied `vel` with a hardcoded value of 10 knots stored in the static data file `data/bjrennainput.RData` (a legacy MATLAB-era file, unchanged since the initial commit). As a result, the Bjørnøyrenna transect spacing and acoustic time computed by `zigzagrectxrev` always used 10 knots, regardless of what the user set.
+
+**Fix:** The overwriting line was removed. `vel` from the function parameter now flows through to `zigzagrectxrev` unchanged.
+
+**Impact:** If the user sets a ship speed other than 10 knots (the default), the Bjørnøyrenna transect design now responds correctly.
+
+## `data2tablenew.R` — `bottmode = 2` (equal-coverage trawl placement) inoperative
+
+**Problem:** `zigzagrectxrev` supports two Bjørnøyrenna trawl placement modes:
+
+- `bottmode = 1`: fixed haul count, random positions along transects.
+- `bottmode = 2`: equal area coverage, variable haul count.
+
+`enrunelvarfinal.R` exposes `bottmode` as a user-settable variable (line 25). However, `data2tablenew.R` contained:
+
+```r
+bottmode <- 1   # line 214 (original)
+```
+
+This hardcoded the mode before `bottmode` was passed to `zigzagrectxrev`, making mode 2 unreachable.
+
+**Fix:** The overwriting line was removed. `bottmode` from the caller now reaches `zigzagrectxrev`.
+
+## `subindout.R` — trailing space in trawl station label
+
+**Problem:** `strbottomtrawl` was defined as `'bottom trawl '` (with a trailing space). This string is assigned to `trawlstring` entries for outlier trawl crossings. The `pointmode` classification in `data2tablenew.R` uses exact string matching:
+
+```r
+pointmode[which(trawlstring == "bottom trawl")] <- 2
+```
+
+Any entry tagged with the trailing-space version would fail this match and be misclassified as a turning point (`pointmode = 1`) rather than a trawl station (`pointmode = 2`).
+
+**Fix:** Trailing space removed: `strbottomtrawl <- 'bottom trawl'`.
+
+---
+
+# Other structural changes
+
+## `zigzagrectxrev.R` — always-overwritten trawl position computation
+
+Inside the main polygon-crossing loop (lines 89–114), trawl positions `ub`/`vb` were accumulated using a `trawlmode` variable hardcoded to 1. These accumulated values were unconditionally overwritten by whichever `bottmode` block followed (`bottmode == 1` at lines 120–164, or `bottmode == 2` at lines 169–204). The loop-computed `ub`/`vb` were therefore never used.
+
+The dead computation comprised: `trawlmode <- 1`, `facb` initialisation, `ubj`/`vbj` calculation, and four lines of loop accumulation. Additionally, a `dzstrat`/`ustrat`/`vstrat` block (lines 157–163) computed stratified trawl position grids that were also never read.
+
+Both blocks were removed. The `bottmode` branches now initialise `ub` and `vb` directly without any prior accumulation.
+
+## `zigzagrevnewx.R` — dead `xyedge` block (MATLAB dot-notation bug)
+
+**Problem:** The function built a named data.frame `xyedge` to hold the four band-corner coordinates (SE, NE, NW, SW intersections of the 400m/1200m contours with `lat1`/`lat2`), then populated it with eight assignments of the form:
+
+```r
+xyedge.xse <- xse
+xyedge.yse <- yse
+# ... etc.
+```
+
+In R, `xyedge.xse <- xse` creates a new local variable named `xyedge.xse`; it does **not** set column `xse` of the data.frame `xyedge`. The correct syntax would be `xyedge$xse <- xse`. As a result, `xyedge` was always returned as an eight-column all-NA data.frame, and the eight `xyedge.*` variables were orphans never read anywhere. A search across all pipeline scripts confirmed that no downstream code reads `xyedge` from `zigzagout`.
+
+**Fix:** The data.frame initialisation, all eight dot-assignments, and `"xyedge"` from the output list were removed. The function header comment was updated accordingly.
+
+## `zigzagrevnewx.R` — dead regression coefficients for 700m and 1500m contours
+
+After Step 3, piecewise linear coefficients were computed for all four depth contours:
+
+```r
+b4  <- diff(y4)/diff(x4);   a4  <- y4[...] - b4*x4[...]
+b7  <- diff(y7)/diff(x7);   a7  <- y7[...] - b7*x7[...]
+b12 <- diff(y12)/diff(x12); a12 <- y12[...] - b12*x12[...]
+b15 <- diff(y15)/diff(x15); a15 <- y15[...] - b15*x15[...]
+```
+
+`a4`/`b4` and `a12`/`b12` are used in Step 5 to find intersections between the perpendicular at each reference point and the 400m and 1200m contours. `a7`/`b7` and `a15`/`b15` are never read: the perpendicular slope at 700m reference points is computed via `subab()`, and the 1500m contour is handled by aliasing `x12 <- x15` when `dypmax == 1500`, so `a12`/`b12` cover it.
+
+**Fix:** The two dead pairs (`b7`/`a7` and `b15`/`a15`) were removed.
+
+## `zigzagrevnewx.R` — substratum loop intermediaries
+
+Inside the Step 7 loop, the substratum polygon was stored through a chain of four intermediary variables before being appended to the output lists:
+
+```r
+xsxtab  <- cbind(xs, ls)
+ysxtab  <- cbind(ys, bs)
+xastrat <- xsxtab
+yastrat <- ysxtab
+xacstrat[[j]] <- xastrat
+yacstrat[[j]] <- yastrat
+```
+
+Additionally, `xastrat`/`yastrat` were pre-initialised at the top of the loop as named data.frames (immediately overwritten), and `newmode <- 1` was assigned but never read.
+
+**Fix:** All six lines collapsed to two direct assignments; the pre-initializations and the `newmode` assignment were removed:
+
+```r
+xacstrat[[j]] <- cbind(xs, ls)
+yacstrat[[j]] <- cbind(ys, bs)
+```

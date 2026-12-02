@@ -1,6 +1,9 @@
 ---
 title: "EggaNord Survey Route Generator"
-format: html
+format: pdf
+execute:
+  message: false
+  warning: false
 ---
 
 ## Install packages
@@ -9,6 +12,8 @@ Install any required packages that are not already present. Skip this chunk if y
 are using `renv` and have already run `renv::restore()`.
 
 ```{r}
+ #if rendering fails, delete temp dirs manually: 
+ # cd /Users/a37357/Surveydesign_EggaN25/.quarto && rm -f project-cache/deno-kv-file project-cache/deno-kv-file-shm project-cache/deno-kv-file-wal && find . -maxdepth 1 -name 'quarto-session-temp*' -exec rm -rf {} + && echo "Done — $(ls -d quarto-session-temp* 2>/dev/null | wc -l | tr -d ' ') temp dirs remaining"
 #| label: install
 #| message: false
 
@@ -48,14 +53,26 @@ source(here("R", "acstrat2csv.R"))
 source(here("R", "enrunelvarfinal.R"))
 ```
 
+
+
 ## Run survey design
 
 Set `newmode = 0` for default parameters, or `newmode = 1` for interactive prompts.
 
 ```{r}
 #| label: run
+#| results: hide
 
 dir.create(here("output"), showWarnings = FALSE)
-set.seed(1) 
-enrunelvarfinal(newmode = 0)
+set.seed(1)
+result <- enrunelvarfinal(newmode = 0)
+```
+
+## Output files
+
+```{r}
+#| label: output-files
+#| results: asis
+files <- sort(list.files(here("output")))
+cat(paste0("- `", files, "`\n", collapse = ""))
 ```

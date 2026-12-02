@@ -33,7 +33,7 @@ zigzagrevnewx <- function(lat1,lat2,dsnm,dypmax,dyext,smode){
 #                       [[j]] is an n×2 matrix with columns (Cartesian, degrees)
 #   xrnd, yrnd        : random turning point in each substratum (earth radians)
 #   njsub             : number of waypoints per substratum
-#   xyedge, xyls, xyln, xyrs, xyrn : band-edge corner coordinates (earth radians)
+#   xyls, xyln, xyrs, xyrn : band entry/exit coordinates (earth radians)
 
 subxsys <- function(xcl,ycl,xcr,ycr,x4,y4,x12,y12,x15,y15,lat1,lat2,f,lonm,latm,dypmax,jstrat){
 # Builds the boundary polygon for acoustic substratum jstrat (the band between
@@ -756,8 +756,6 @@ y12 <- v12sm[j12sm]# adapted 1200m y-values
 x15 <- u15sm[j15sm]# adapted 1500m x-values
 y15 <- v15sm[j15sm]# adapted 1500m y-values
 
-# 2 mai 2025  more detailed 1200 and 1500 (anna)
-
 # Load higher-resolution 1200m and 1500m contours digitised by Anna.
 # lbxy12anna.csv / lbxy15anna.csv store pre-processed Cartesian coordinates
 # (columns 3–4, earth radians) with monotone filtering already applied.
@@ -933,12 +931,8 @@ lat15<-lonlat[,2]
 # --- Linear regression coefficients for all depth contours (y = a + b*x) ---
 b4 <- diff(y4)/diff(x4)
 a4 <- y4[1:(length(y4)-1)] - b4*x4[1:(length(x4)-1)]
-b7 <- diff(y7)/diff(x7)
-a7 <- y7[1:(length(y7)-1)] - b7*x7[1:(length(x7)-1)]
 b12 <- diff(y12)/diff(x12)
 a12 <- y12[1:(length(y12)-1)] - b12*x12[1:(length(x12)-1)]
-b15 <- diff(y15)/diff(x15)
-a15 <- y15[1:(length(y15)-1)] - b15*x15[1:(length(x15)-1)]
 
 # FIND CROSS POINTS BETWEEN 700 CURVE AND LAT1 AND LAT2
 j1 <- which(lat7 < lat1)
@@ -1019,7 +1013,6 @@ j <- j[length(j)]
 b <- (y12[j+1]-y12[j])/(x12[j+1]-x12[j])
 a <- y12[j] - b*x12[j]
 x <- -(aso - a)/(bso - b)
-#j = find((xso(1:end-1)-x).*(xso(2:end)-x) < 0);
 j = which((xso[1:(length(xso)-1)]-x)*(xso[2:length(xso)]-x) < 0)
 xsw <- x[j]
 ysw <- aso[j] + bso[j]*xsw
@@ -1057,10 +1050,7 @@ dd2 <- sqrt((x2-x7[j2])^2 + (y2-y7[j2])^2)
 d2 <- d7cum[j2] + dd2
 
 # Uniform random phase shift so each survey run uses a different starting offset.
-#rnd <- .5;
 rnd <- runif(1)
-#rnd <- 0.9972006  # 18 april 2025
-#rnd <- 0.6532009
 write.csv(rnd,here::here('output','rnd.csv'))
 
 s <- seq((d1-2*ds),(d2+2*ds),by=ds) + as.numeric(rnd*ds)
@@ -1097,10 +1087,6 @@ for (j in 1:ns){# zigzag loop
     xl <- -(a - a12)/(b - b12)
     yl <- a12 + b12*xl
     ind <- which((y12[2:length(y12)]-yl)*(y12[1:(length(y12)-1)]-yl) < 0)
-    if (length(ind) > 1){
-        #print('error, ind empty')
-        print(length(ind))
-    }
     xcl[j] <- xl[ind]
     ycl[j] <- yl[ind]
 
@@ -1108,10 +1094,6 @@ for (j in 1:ns){# zigzag loop
     xr <- -(a - a4)/(b - b4)
     yr <- a4 + b4*xr
     ind <- which((y4[2:length(y4)]-yr)*(y4[1:(length(y4)-1)]-yr) < 0)
-    if (length(ind) > 1){
-        #print('error, ind <- 0')
-        print(length(ind))
-    }
     xcr[j] <- xr[ind]
     ycr[j] <- yr[ind]
 }
@@ -1140,12 +1122,6 @@ njsub <- c()
     
 # --- Step 7: for each zigzag lag, build substratum polygon (subxsys) and draw one random interior point ---
 for (j in 1:(ns-1)){
-  newmode <- 1
-  xastrat<-data.frame(matrix(nrow=1,ncol=2))
-  colnames(xastrat)<-c("xs","ls") 
-  yastrat<-data.frame(matrix(nrow=1,ncol=2))
-  colnames(yastrat)<-c("ys","bs")
-  
   jstrat <- j
   #print(jstrat)
   x4 <- as.matrix(x4)
@@ -1181,12 +1157,8 @@ for (j in 1:(ns-1)){
     ys2 <- max(ys)
   }
 
-  xsxtab<-cbind(xs,ls)
-  ysxtab<-cbind(ys,bs)    
-  xastrat <- xsxtab
-  yastrat <- ysxtab
-  xacstrat[[j]]<-xastrat
-  yacstrat[[j]]<-yastrat
+  xacstrat[[j]] <- cbind(xs, ls)
+  yacstrat[[j]] <- cbind(ys, bs)
 
   njsub[j] <- nj
   
@@ -1204,13 +1176,10 @@ for (j in 1:(ns-1)){
     xrnd[j] <- urnd[inn[1]]
     yrnd[j] <- vrnd[inn[1]]
   }
-  #addition 28 oct, forgotten?
   if (jout == 1){
     xrnd[j] = NaN
     yrnd[j] = NaN
   }
-  #addition ended  
-  #}
 }
 
 # FINDS CROSSPOINTS BETWEEN ZIGZAGS AND LAT1 AND LAT2
@@ -1284,17 +1253,5 @@ xyln <- c(xzln, yzln)
 xyrs <- c(xzrs, yzrs)
 xyrn <- c(xzrn, yzrn)
 
-xyedge<-data.frame(matrix(nrow=1,ncol=8))
-colnames(xyedge)<-c("xse","yse", "xne", "yne", "xnw", "ynw", "xsw", "ysw")
-# DEFINES xyedge FOR POLYGON CROSSPOINTS 400-1200-LAT1-LAT2
-xyedge.xse <- xse
-xyedge.yse <- yse
-xyedge.xne <- xne
-xyedge.yne <- yne
-xyedge.xnw <- xnw
-xyedge.ynw <- ynw
-xyedge.xsw <- xsw
-xyedge.ysw <- ysw
-
-output<-list("xc"=xc,"yc"=yc,"xcl"=xcl,"ycl"=ycl, "xcr"=xcr, "ycr"=ycr, "xzl"=xzl, "yzl"=yzl, "xzr"=xzr, "yzr"=yzr, "xstrat"=xstrat, "ystrat"=ystrat, "xacstrat"=xacstrat,"yacstrat"=yacstrat, "xrnd"=xrnd,"yrnd"=yrnd,"xyedge"=xyedge,"xyls"=xyls,"xyln"=xyln,"xyrs"=xyrs,"xyrn"=xyrn,"njsub"=njsub)
+output<-list("xc"=xc,"yc"=yc,"xcl"=xcl,"ycl"=ycl, "xcr"=xcr, "ycr"=ycr, "xzl"=xzl, "yzl"=yzl, "xzr"=xzr, "yzr"=yzr, "xstrat"=xstrat, "ystrat"=ystrat, "xacstrat"=xacstrat,"yacstrat"=yacstrat, "xrnd"=xrnd,"yrnd"=yrnd,"xyls"=xyls,"xyln"=xyln,"xyrs"=xyrs,"xyrn"=xyrn,"njsub"=njsub)
 }

@@ -80,23 +80,23 @@ re-exports substratum boundaries in an alternative CSV format from
 
 | Script | Lines |
 |--------|------:|
-| `zigzagrevnewx.R` | 1300 |
+| `zigzagrevnewx.R` | 1257 |
 | `enrunelvarfinal.R` | 365 |
 | `stratcumnew.R` | 83 |
 | `mindist.R` | 93 |
 | `data2tablenew.R` | 276 |
-| `zigzagrectxrev.R` | 261 |
+| `zigzagrectxrev.R` | 234 |
 | `zigzagbatchrevx.R` | 204 |
 | `subindout.R` | 212 |
 | `travsalex.R` | 209 |
 | `enruninput.R` | 128 |
 | `substratcsvstore.R` | 30 |
-| `acstrat2csv.R` | 88 |
+| `acstrat2csv.R` | 40 |
 | `Trawlposcreate.R` | 60 |
 | `indcreate.R` | 36 |
 | `xy2lb.R` | 36 |
 | `lb2xy.R` | 30 |
-| **Total** | **3569** |
+| **Total** | **3293** |
 
 ---
 
@@ -718,7 +718,7 @@ The pipeline scripts can be divided into two categories:
   The scripts implement matrix algebra, numerical loops, matrix permutations, rotational coordinate algebra and pure mathematical functions. 
 
 The numerical core is intentionally kept in base R. The matrix formulation is the natural representation for 2D coordinate data flowing through geometric algorithms — it's not a legacy constraint, it's the right tool for the job.
-Refactoring to pass data frames instead of matrices would provide no algorithmic gain. The simulated annealing solver in travsalex.R mutates tour index vectors in a tight inner loop — wrapping those in a data frame and pulling them back out for every iteration would make the code longer and slower without improving readability.
+Refactoring to pass data frames instead of matrices would provide no algorithmic gain. The simulated annealing solver in travsalex.R mutates tour index vectors in a tight inner loop, wrapping those in a data frame and pulling them back out for every iteration would make the code longer and slower without improving readability.
 
 The final outputs are already data frames — rutetabell and sonetider are assembled as data.frame() objects before being written to CSV. That's the right boundary: data frames for tabular outputs that humans read; matrices and vectors for coordinate arithmetic that the geometry needs.
 
