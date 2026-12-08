@@ -1,10 +1,10 @@
-sample_trawl_stations <- function(ninstrat){
+sample_trawl_stations <- function(hauls_per_stratum){
 # Draws random trawl station positions from a pool of 192 candidate EggaNord
 # positions, stratified by latitude band × depth band. Within each stratum a
-# simple random sample of size ninstrat[j] is drawn without replacement.
+# simple random sample of size hauls_per_stratum[j] is drawn without replacement.
 #
 # INPUT
-#   ninstrat : length-16 integer vector; number of stations to draw per stratum
+#   hauls_per_stratum : length-16 integer vector; number of stations to draw per stratum
 #     Default: c(3, 10, 10, 3, 3, 10, 10, 3, 3, 13, 11, 3, 3, 6, 6, 0)
 #     Strata are bounded by latitudes 68, 70.5, 73.5, 76, 80°N and
 #     depths 400, 500, 700, 1000, 1500 m. Stratum 16 (68–70.5°N, >1000 m)
@@ -15,8 +15,8 @@ sample_trawl_stations <- function(ninstrat){
 #   xydtrawl : n×3 matrix; xytrawl with depth column appended
 #   lbdsind  : n×5 matrix; columns lon, lat, depth (m), stratum, pool index
 
-# Load pool of 192 candidate positions from data/eggadata.RData
-load(here::here('data', 'eggadata.RData'))
+# Load pool of 192 candidate positions from data/trawl_candidate_pool.RData
+load(here::here('data', 'trawl_candidate_pool.RData'))
 eggalon<-eggadata$eggalon
 eggalat<-eggadata$eggalat
 eggadyp<-eggadata$eggadyp
@@ -37,7 +37,7 @@ bb <- array()
 for (jstrat in 1:15){
     k <- which(eggastrat == jstrat)   # pool indices for this stratum
     nk <- length(k)                   # pool size for this stratum
-    njstrat <- ninstrat[jstrat]       # requested draw size
+    njstrat <- hauls_per_stratum[jstrat]       # requested draw size
     njstrat <- min(njstrat,nk)        # never draw more than available
     bb <- sort(runif(nk),index.return=T)$ix  # random permutation of pool indices via sort of uniform draws
     indj <- k[bb[1:njstrat]]          # first njstrat ranks → selected pool indices
@@ -48,11 +48,11 @@ for (jstrat in 1:15){
 colnames(lbdsind) <- c('eggalon','eggalat','eggadyp','eggastrat','indj')
 lon <- lbdsind[,1]
 lat <- lbdsind[,2]
-dyp <- lbdsind[,3]
+depth <- lbdsind[,3]
 
 # Convert lon/lat to Cartesian coordinates and save outputs.
 xytrawl <- geo_to_cartesian(lon,lat,lonm,latm)
-xydtrawl <- cbind(xytrawl,dyp)
+xydtrawl <- cbind(xytrawl,depth)
 save(xytrawl,file=here::here('output','xytrawl.RData'))
 save(lbdsind,file=here::here('output','lbdsind.RData'))
 output<-list("xytrawl"=xytrawl, "xydtrawl"=xydtrawl, "lbdsind"=lbdsind)

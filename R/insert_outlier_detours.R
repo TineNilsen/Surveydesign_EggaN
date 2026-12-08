@@ -11,7 +11,7 @@ insert_outlier_detours <- function(xyl,xtrawl,ytrawl,xtrawlout,ytrawlout,dtrawlo
 #   xtrawl, ytrawl     : vectors; all in-track trawl station coordinates (nmi)
 #   xtrawlout, ytrawlout : vectors; outlier trawl station coordinates (nmi)
 #   dtrawlout   : vector; depths (m) of outlier trawl stations
-#   tabdata     : list; current route table (lon, lat, dyp, trawlstring, xyl, etc.)
+#   tabdata     : list; current route table (lon, lat, depth, trawlstring, xyl, etc.)
 #   q           : matrix; random acoustic turning points (xyrnd across all bands)
 #   xtromso, ytromso : scalars; Tromsø port coordinates (nmi)
 #   zigzagout   : list from zigzag_all_bands()
@@ -22,9 +22,9 @@ insert_outlier_detours <- function(xyl,xtrawl,ytrawl,xtrawlout,ytrawlout,dtrawlo
 #   xcross, ycross : coordinates of the insertion points (nmi)
 #   tabdatax     : updated route table with detours spliced in
 #   xyl          : updated waypoint matrix
-#   dyp          : updated depth vector
+#   depth          : updated depth vector
 
-load(here::here('data', 'xylonlattromso.RData'))
+load(here::here('data', 'tromso_port.RData'))
 tabdatax<-c()
 lontromso<-xylonlattromso$lontromso
 lattromso<-xylonlattromso$lattromso
@@ -33,7 +33,7 @@ latm <- 75
 xyl <- tabdata$xyl
 lo <- tabdata$lon[seq(2,(length(tabdata$lon)-1))]
 la <- tabdata$lat[seq(2,(length(tabdata$lat)-1))]
-dd <- tabdata$dyp[seq(2,(length(tabdata$dyp)-1))]
+dd <- tabdata$depth[seq(2,(length(tabdata$depth)-1))]
 
 strbottomtrawl <- 'bottom trawl'
 strturningpoint <- 'turning point'
@@ -132,16 +132,16 @@ dold[[n0+1]]$d <- dd[seq(jo1[n0+1],jo2[n0+1])]
 sold[[n0+1]]$s <- s[seq(jo1[n0+1],jo2[n0+1])]
 
 xyl <- c()
-dyp <- c()
+depth <- c()
 str <- c()
 
 for (j in 1:n0){
   xyl <- rbind(xyl, xylold[[j]]$xyl, xylnew[[j]]$xyl)
-  dyp <- c(dyp, dold[[j]]$d, dnew[[j]]$d)
+  depth <- c(depth, dold[[j]]$d, dnew[[j]]$d)
   str <- c(str, sold[[j]]$s, snew[[j]]$s)
 }
 xyl <- rbind(xyl, xylold[[n0+1]]$xyl)
-dyp <- c(dyp, dold[[n0+1]]$d)
+depth <- c(depth, dold[[n0+1]]$d)
 str <- c(str, sold[[n0+1]]$s)
 
 lonlat<- cartesian_to_geo(xyl[,1],xyl[,2],lonm,latm)
@@ -200,13 +200,13 @@ tabdatax$londeg <- floor(tabdatax$lon)
 tabdatax$lonmin <- (tabdatax$lon - tabdatax$londeg)*60
 tabdatax$latdeg <- floor(tabdatax$lat)
 tabdatax$latmin <- (tabdatax$lat - tabdatax$latdeg)*60
-tabdatax$dyp <- c(0, dyp, 0)
+tabdatax$depth <- c(0, depth, 0)
 tabdatax$trawlstring <- rbind(stromso,str,stromso)
 tabdatax$xyl <- xyl
 tabdatax$indrndx <- indrndx
 tabdatax$indtrawlx <- indtrawlx
 tabdatax$indturnx <- indturnx
 
-out <- list("indcross"=indcross, "indcrossmode"=indcrossmode, "xcross"=xcross,"ycross"=ycross, "tabdatax"=tabdatax,"xyl"=xyl,"dyp"=dyp)
+out <- list("indcross"=indcross, "indcrossmode"=indcrossmode, "xcross"=xcross,"ycross"=ycross, "tabdatax"=tabdatax,"xyl"=xyl,"depth"=depth)
 return(out)
 }

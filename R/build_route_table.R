@@ -18,26 +18,26 @@ build_route_table <- function(xyl,vel,tidbj,ntrawlbj,bottmode,zigzagout){
 # OUTPUT (list)
 #   tabdata  : initial route table (without detours)
 #   tabdatax : final route table including outlier detours and Bjørnøyrenna;
-#              fields: lon, lat, londeg, lonmin, latdeg, latmin, dyp,
+#              fields: lon, lat, londeg, lonmin, latdeg, latmin, depth,
 #                      trawlstring, pointmode, xyl, indrndx, indlat,
 #                      xtrawlout, ytrawlout, dtrawlout, xcross, ycross,
 #                      xbott, ybott
 
 load(here::here('output', 'lbdsind.RData'))
 load(here::here('output', 'xytrawl.RData'))
-load(here::here('data',   'xylonlattromso.RData'))
+load(here::here('data',   'tromso_port.RData'))
 xtromso<-xylonlattromso$xtromso
 ytromso<-xylonlattromso$ytromso
 lontromso<-xylonlattromso$lontromso
 lattromso<-xylonlattromso$lattromso
-load(here::here('data', 'bjrennainput.RData'))
+load(here::here('data', 'bjornoya_input.RData'))
 # bjrennainput coordinates are in earth radians (not nmi)
 bjrennainput<-bjrenna[[1]]
 f <- 6400/1.852
 
 xtrawl <- xytrawl[,1]
 ytrawl <- xytrawl[,2]
-dtrawl <- lbdsind[,3]# dyp
+dtrawl <- lbdsind[,3]# depth
 strbottomtrawl <- 'bottom trawl'
 
 str <- rbind("turning point","bottom trawl","random point")
@@ -100,9 +100,9 @@ londeg <- floor(lon)
 latdeg <- floor(lat)
 lonmin <- (lon-londeg)*60
 latmin <- (lat-latdeg)*60
-dyp <- rep(0,nxyl)
-dyp[indtrawl] <- dyptrawl
-dyp <- c(0,dyp,0)
+depth <- rep(0,nxyl)
+depth[indtrawl] <- dyptrawl
+depth <- c(0,depth,0)
 
 xyrnd68 <- z$xyrnd68
 xyrnd705 <- z$xyrnd705
@@ -129,7 +129,7 @@ tabdata$londeg <- londeg
 tabdata$latdeg <- latdeg
 tabdata$lonmin <- lonmin
 tabdata$latmin <- latmin
-tabdata$dyp <- dyp
+tabdata$depth <- depth
 tabdata$dyptrawl <- dyptrawl
 tabdata$trawlstring <- trawlstring
 tabdata$lbdsind <- lbdsind
@@ -152,7 +152,7 @@ if (length(jout) > 0){
   ycross=output$ycross
   tabdatax=output$tabdatax
   xyl=tabdatax$xyl
-  dyp=tabdatax$dyp
+  depth=tabdatax$depth
   trawlstring<-tabdatax$trawlstring
   
   xylnew <- rbind(rep(0,3), xyl, rep(0,3))
@@ -166,7 +166,7 @@ if (length(jout) > 0){
         j2 <- which(abs(xtrawl-xylnew[j1[1],1]) + abs(ytrawl-xylnew[j1[1],2])<1e-6)
         if (length(j2) > 0){
           dypj <- dtrawl[j2]
-          dyp[j1] <- dypj
+          depth[j1] <- dypj
           trawlstring[j1[1]] <- strbottomtrawl
         }
       }
@@ -235,7 +235,7 @@ londeg <- tabdatax$londeg
 lonmin <- tabdatax$lonmin
 latdeg <- tabdatax$latdeg
 latmin <- tabdatax$latmin
-dyp <- tabdatax$dyp
+depth <- tabdatax$depth
 xyl <- tabdatax$xyl
 
 lon = c(lon[1:(length(lon)-1)],lonzb,lon[length(lon)])
@@ -245,10 +245,10 @@ londeg = c(londeg[1:(length(londeg)-1)],lonzbdeg, londeg[length(londeg)])
 lonmin = c(lonmin[1:(length(lonmin)-1)],lonzbmin,lonmin[length(lonmin)])
 latdeg = c(latdeg[1:(length(latdeg)-1)],latzbdeg,latdeg[length(latdeg)])
 latmin = c(latmin[1:(length(latmin)-1)],latzbmin,latmin[length(latmin)])
-dyp = c(dyp[1:(length(dyp)-1)],dypbj,dyp[length(dyp)])
+depth = c(depth[1:(length(depth)-1)],dypbj,depth[length(depth)])
 trawlstring = c(trawlstring[1:(length(trawlstring)-1)],bjstring,trawlstring[1])
 xyl = rbind(xyl,cbind(xzb75, yzb75, dypbj))
-n <- length(dyp)
+n <- length(depth)
 pointmode <- rep(0,n)
 indrndx <- tabdatax$indrndx
 trawlstring[indrndx] <- "random point"
@@ -263,7 +263,7 @@ tabdatax$londeg = londeg
 tabdatax$lonmin = lonmin
 tabdatax$latdeg = latdeg
 tabdatax$latmin = latmin
-tabdatax$dyp = dyp
+tabdatax$depth = depth
 tabdatax$trawlstring = trawlstring
 tabdatax$pointmode = pointmode
 tabdatax$xyl = xyl

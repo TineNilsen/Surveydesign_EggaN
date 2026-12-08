@@ -39,13 +39,13 @@ All steps are executed inside `run_pipeline()` (defined in `pipeline.R`).
 | Step | File | Function | Purpose |
 |------|------|----------|---------|
 | 1 | `survey_parameters.R` | `survey_parameters` | Interactive/default parameter input; saves 8 RData files to `output/` |
-| 2 | `sample_trawl_stations.R` | `sample_trawl_stations` | Random trawl station draw from `eggadata.RData`; saves `xytrawl.RData`, `lbdsind.RData` |
+| 2 | `sample_trawl_stations.R` | `sample_trawl_stations` | Random trawl station draw from `trawl_candidate_pool.RData`; saves `xytrawl.RData`, `lbdsind.RData` |
 | 3 | `zigzag_all_bands.R` | `zigzag_all_bands` | Calls `zigzag_one_band` (`zigzag_one_band.R`) for 4 latitude bands |
 | 4 | `export_substrata_csv.R` | `export_substrata_csv` | Writes per-zone acoustic substratum CSVs to `output/` |
 | 5 | `assign_substrata.R` | `assign_substrata` | Assembles strata + trawl positions; assigns trawl stations to substratum polygons via `inpolygon` |
 | 6 | `optimise_route.R` | `optimise_route` | Shortest-route assembly; uses `generate_permutations` (`permutations.R`, exhaustive, m < 11) or `simulated_annealing` (`travelling_salesman.R`, SA, m ≥ 11) |
 | 7 | `build_route_table.R` | `build_route_table` | Captain-friendly waypoint table including Bjørnøyrenna; calls `insert_outlier_detours` (`insert_outlier_detours.R`) and `zigzag_bjornoya` (`zigzag_bjornoya.R`) |
-| 8 | `pipeline.R` body | — | Assigns `trtype`/`pointmode`, computes cumulative distances and times, writes `rutetabell.csv` and all output CSVs |
+| 8 | `pipeline.R` body | — | Assigns `trtype`/`pointmode`, computes cumulative distances and times, writes `route_table.csv` and all output CSVs |
 
 `export_substrata_csv_alt.R` (`export_substrata_csv_alt`) is a standalone utility not called by the pipeline; it re-exports substratum boundaries in an alternative CSV format from `zigzagout.RData`.
 
@@ -64,11 +64,11 @@ All internal computation uses Cartesian coordinates. Outputs are converted to ge
 
 | File | Description |
 |------|-------------|
-| `eggadata.RData` | 192 candidate trawl positions (pool for random draw) |
-| `uvsmooth.RData` | Smoothed 400/700/1200/1500 m bathymetric contour coordinates (earth radians) |
-| `xylonlattromso.RData` | Tromsø port coordinates |
-| `bjrennainput.RData` | Bjørnøyrenna survey polygon, rotation angle `tet`, bounding rectangle `urect`/`vrect` (earth radians, rotated frame) |
-| `xiyi6880.RData` | Latitude-band boundary coordinates (68–80°N) |
+| `trawl_candidate_pool.RData` | 192 candidate trawl positions (pool for random draw) |
+| `bathymetry_contours.RData` | Smoothed 400/700/1200/1500 m bathymetric contour coordinates (earth radians) |
+| `tromso_port.RData` | Tromsø port coordinates |
+| `bjornoya_input.RData` | Bjørnøyrenna survey polygon, rotation angle `tet`, bounding rectangle `urect`/`vrect` (earth radians, rotated frame) |
+| `latitude_boundaries.RData` | Latitude-band boundary coordinates (68–80°N) |
 
 ### Generated outputs (`output/`)
 
@@ -79,9 +79,9 @@ All internal computation uses Cartesian coordinates. Outputs are converted to ge
 | `bjrenna_zigzag.RData` | RDS (`saveRDS`) | Bjørnøyrenna zigzag result from `zigzag_bjornoya` — use `readRDS()` |
 | `lbdsind.RData` | RData (`save`) | 97×5 matrix: lon, lat, depth, stratum (1–16), pool index — use `load()` |
 | `xytrawl.RData` | RData (`save`) | n×2 Egga trawl station coordinates (nmi) — use `load()` |
-| `rutetabell.csv` | CSV | Final captain's waypoint table |
-| `sonetider.RData` | RData (`save`) | Per-zone time breakdown (8 segments) |
-| `ninstrat.RData` | RData (`save`) | Length-16 trawl haul count per Egga stratum |
+| `route_table.csv` | CSV | Final captain's waypoint table |
+| `zone_times.RData` | RData (`save`) | Per-zone time breakdown (8 segments) |
+| `hauls_per_stratum.RData` | RData (`save`) | Length-16 trawl haul count per Egga stratum |
 
 **Important:** `strata.RData` and `bjrenna_zigzag.RData` have `.RData` extensions but are saved with `saveRDS()`. Always use `readRDS()` for these two files; `load()` will fail silently or error.
 

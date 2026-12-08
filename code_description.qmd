@@ -58,7 +58,7 @@ is first called during a single pipeline run.
 | Step | Script | Called by | Purpose |
 |-----:|--------|-----------|---------|
 | 1 | `survey_parameters.R` | `run_pipeline` | Read or accept default survey parameters; write 8 `.RData` files to `output/` |
-| 2 | `sample_trawl_stations.R` | `run_pipeline` | Random trawl station draw from `eggadata.RData`; write `xytrawl.RData`, `lbdsind.RData` |
+| 2 | `sample_trawl_stations.R` | `run_pipeline` | Random trawl station draw from `trawl_candidate_pool.RData`; write `xytrawl.RData`, `lbdsind.RData` |
 | 3 | `zigzag_all_bands.R` | `run_pipeline` | Loop over 4 latitude bands and call `zigzag_one_band` for each |
 | 3a | `zigzag_one_band.R` | `zigzag_all_bands` | Generate acoustic zigzag for one latitude band (random phase, contour snapping, substratum polygons) |
 | 3b | `geo_to_cartesian.R` | `zigzag_one_band` | Convert geographic degrees → Cartesian nautical miles (used throughout) |
@@ -154,7 +154,7 @@ non-interactive Quarto renders — if the document is rendered automatically,
 
 | Parameter | Default | Meaning |
 |-----------|---------|---------|
-| `ninstrat` | `c(3,10,10,3,3,10,10,3,3,13,11,3,3,6,6,0)` | Trawl haul count per stratum (16 strata) |
+| `hauls_per_stratum` | `c(3,10,10,3,3,10,10,3,3,13,11,3,3,6,6,0)` | Trawl haul count per stratum (16 strata) |
 | `dsnm` | `c(30,30,30,30)` | Acoustic substratum spacing (nmi), one value per latitude band |
 | `dypmax` | `c(1200,1500,1200,1200)` | Western depth boundary (m) per band |
 | `smode` | `c(2,1,2,2)` | Headline mode: 1 = straight line, 2 = follows 700 m contour |
@@ -174,21 +174,21 @@ and depths 400, 500, 700, 1000 and 1500 m. Stratum 16 (68–70.5°N,
 **File:** `R/sample_trawl_stations.R`
 
 ```r
-sample_trawl_stations(ninstrat)
+sample_trawl_stations(hauls_per_stratum)
 ```
 
 Draws the Eggakanten trawl stations at random from a pool of 192 candidate
-positions (loaded from `data/eggadata.RData`). Within each of the 15
-active strata a simple random sample of size `ninstrat[j]` is drawn
+positions (loaded from `data/trawl_candidate_pool.RData`). Within each of the 15
+active strata a simple random sample of size `hauls_per_stratum[j]` is drawn
 without replacement.
 
 **How it works:**
 
-1. Load `eggadata.RData` — contains longitude, latitude, depth and stratum
+1. Load `trawl_candidate_pool.RData` — contains longitude, latitude, depth and stratum
    index for all 192 candidate positions.
 2. For each stratum, generate a random ranking of the pool positions via
    `sort(runif(nk), index.return = TRUE)` and take the first
-   `ninstrat[j]` entries.
+   `hauls_per_stratum[j]` entries.
 3. Project the selected positions to Cartesian coordinates with `geo_to_cartesian`.
 
 Any pool position exactly at 70.5°N is nudged to 70.4999°N to avoid
@@ -221,7 +221,7 @@ pipeline. It contains three inner helper functions described below.
 ### Algorithm
 
 1. **Load bathymetry.** Smoothed 400 m, 700 m, 1200 m and 1500 m depth
-   contours are loaded from `data/uvsmooth.RData`. These were derived
+   contours are loaded from `data/bathymetry_contours.RData`. These were derived
    from ETOPO2 bathymetry and represent the survey area from 68 to 80°N.
 
 2. **Extend contours.** Each contour is extended slightly south (and
@@ -329,8 +329,8 @@ substratum and records:
 - `xs`, `ys` — substratum polygon vertices.
 - `nj` — number of acoustic waypoints.
 
-The function also loads smoothed contour directions (`data/uvsmooth.RData`)
-and latitude boundary coordinates (`data/xiyi6880.RData`).
+The function also loads smoothed contour directions (`data/bathymetry_contours.RData`)
+and latitude boundary coordinates (`data/latitude_boundaries.RData`).
 
 **Returns** a list of eight per-band/direction sublists:
 `strat68l`, `strat68r`, `strat705l`, `strat705r`,
@@ -462,7 +462,7 @@ Each waypoint is assigned a `trawlstring` label: `"turning point"`,
 
 **Returns** a list with `tabdata` (without detours) and `tabdatax`
 (complete final table). `tabdatax` fields include: `lon`, `lat`,
-`londeg`, `lonmin`, `latdeg`, `latmin`, `dyp`, `trawlstring`,
+`londeg`, `lonmin`, `latdeg`, `latmin`, `depth`, `trawlstring`,
 `pointmode`, `xyl`, `indrndx`, and `xbott`/`ybott`.
 
 ### Example: first 10 entries of `tabdatax`
@@ -601,9 +601,9 @@ other functions in the correct order and writes the final output files.
 
 ```
 survey_parameters(newmode)
-  └─ saves: ninstrat, dsnm, dypmax, smode, vel, dyext, ntrawlbj, tidbjrenna
+  └─ saves: hauls_per_stratum, dsnm, dypmax, smode, vel, dyext, ntrawlbj, tidbjrenna
 
-sample_trawl_stations(ninstrat)
+sample_trawl_stations(hauls_per_stratum)
   └─ saves: xytrawl.RData, lbdsind.RData
 
 zigzag_all_bands()
@@ -631,9 +631,9 @@ build_route_table(xyl, vel, tidbjrenna, ntrawlbj, printmode, bottmode, zigzagout
 
 saveRDS(zigzagout)   → output/zigzagout.RData
 saveRDS(strata)      → output/strata.RData
-write.csv(rutetabell)→ output/rutetabell.csv
+write.csv(route_table)→ output/route_table.csv
 write.csv(...)       → output/lon.csv, lat.csv, lbdsind.csv, ...
-save(sonetider)      → output/sonetider.RData
+save(zone_times)      → output/zone_times.RData
 ```
 
 ## Point type codes (`trtype`)
@@ -654,15 +654,15 @@ The following files are written to `output/` after a successful run:
 
 | File | Contents |
 |------|---------|
-| `rutetabell.csv` | Full captain's route table: lat, lon, depth, trawl flag, distances, cumulative times |
+| `route_table.csv` | Full captain's route table: lat, lon, depth, trawl flag, distances, cumulative times |
 | `zigzagout.RData` | Complete zigzag result list from all four bands |
 | `strata.RData` | Per-substratum strata structures |
 | `lbdsind.csv` | Drawn trawl station pool indices and coordinates |
 | `lon.csv`, `lat.csv` | Chronological route longitude/latitude |
-| `dyp.csv` | Depth (m) at each waypoint |
+| `depth.csv` | Depth (m) at each waypoint |
 | `lr.csv` | Random left/right draw for each band |
 | `rnd.csv` | Random phase offset used in zigzag construction |
-| `sonetider.RData` | Per-zone travel time breakdown |
+| `zone_times.RData` | Per-zone travel time breakdown |
 | `lonlat68/705/735/76.csv` | Substratum boundaries per lat band |
 | `xy68/705/735/76.csv` | Alternative format for substratum boundaries |
 
@@ -674,11 +674,11 @@ Static input files in `data/` are never modified by the pipeline:
 
 | File | Contents |
 |------|---------|
-| `eggadata.RData` | Pool of 192 candidate trawl positions: lon, lat, depth (m), stratum |
-| `uvsmooth.RData` | Smoothed 400 m, 700 m, 1200 m, 1500 m bathymetric contour coordinates |
-| `xylonlattromso.RData` | Tromsø port coordinates in Cartesian (nmi) and geographic degrees |
-| `bjrennainput.RData` | Bjørnøyrenna survey polygon, rotation angle, and bounding rectangle |
-| `xiyi6880.RData` | Latitude-band boundary coordinates (68–80°N) |
+| `trawl_candidate_pool.RData` | Pool of 192 candidate trawl positions: lon, lat, depth (m), stratum |
+| `bathymetry_contours.RData` | Smoothed 400 m, 700 m, 1200 m, 1500 m bathymetric contour coordinates |
+| `tromso_port.RData` | Tromsø port coordinates in Cartesian (nmi) and geographic degrees |
+| `bjornoya_input.RData` | Bjørnøyrenna survey polygon, rotation angle, and bounding rectangle |
+| `latitude_boundaries.RData` | Latitude-band boundary coordinates (68–80°N) |
 
 ---
 
@@ -720,7 +720,7 @@ The pipeline scripts can be divided into two categories:
 The numerical core is intentionally kept in base R. The matrix formulation is the natural representation for 2D coordinate data flowing through geometric algorithms — it's not a legacy constraint, it's the right tool for the job.
 Refactoring to pass data frames instead of matrices would provide no algorithmic gain. The simulated annealing solver in travelling_salesman.R mutates tour index vectors in a tight inner loop, wrapping those in a data frame and pulling them back out for every iteration would make the code longer and slower without improving readability.
 
-The final outputs are already data frames — rutetabell and sonetider are assembled as data.frame() objects before being written to CSV. That's the right boundary: data frames for tabular outputs that humans read; matrices and vectors for coordinate arithmetic that the geometry needs.
+The final outputs are already data frames — route_table and zone_times are assembled as data.frame() objects before being written to CSV. That's the right boundary: data frames for tabular outputs that humans read; matrices and vectors for coordinate arithmetic that the geometry needs.
 
 
 ## Matrix indexing throughout the geometric code

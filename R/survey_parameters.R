@@ -9,7 +9,7 @@ survey_parameters <- function(newmode){
 #             !interactive() check on the next line.
 #
 # OUTPUT (returned as list; also saved individually to output/*.RData)
-#   ninstrat   : length-16 integer vector; trawl station count per stratum
+#   hauls_per_stratum   : length-16 integer vector; trawl station count per stratum
 #   dsnm       : length-4 numeric; acoustic substratum spacing (nmi) per lat band
 #   dypmax     : length-4 numeric; western depth limit (m) per lat band
 #   smode      : length-4 integer; headline mode (1=straight, 2=follows 700m contour)
@@ -20,7 +20,7 @@ survey_parameters <- function(newmode){
   if (!interactive()) newmode <- 0
 
   # --- Default parameter values ---
-  ninstrat<-c(3, 10, 10, 3, 3, 10, 10, 3, 3, 13, 11, 3, 3, 6, 6, 0)
+  hauls_per_stratum<-c(3, 10, 10, 3, 3, 10, 10, 3, 3, 13, 11, 3, 3, 6, 6, 0)
   stratno <- 1:16
   dsnm <- c('30','30','30','30')    # acoustic substratum spacing (nmi) per lat band
   latomr <- c("1) 68-70.5","2) 70.5-73.5","3) 73.5-76","4) 76-80")
@@ -39,16 +39,16 @@ survey_parameters <- function(newmode){
   # --- Interactive override loops ---
   # Each group shows the current values and loops until the user enters 0.
   no = newmode;
-  if (no > 0) { print(t(cbind(stratno,ninstrat))) }
+  if (no > 0) { print(t(cbind(stratno,hauls_per_stratum))) }
   while (no > 0){
      no <- readline('Which stratum should the trawl haul count be changed? (0 to exit) ')
      no <- as.numeric(no)
      if (no > 0){
-       cat(sprintf("  Stratum %d: current haul count = %d\n", no, ninstrat[no]))
+       cat(sprintf("  Stratum %d: current haul count = %d\n", no, hauls_per_stratum[no]))
        nnew <- readline('how many hauls? ')
        nnew <- as.numeric(nnew)
-       ninstrat[no] = nnew
-       print(t(cbind(stratno,ninstrat)))
+       hauls_per_stratum[no] = nnew
+       print(t(cbind(stratno,hauls_per_stratum)))
      }
   }
   
@@ -113,7 +113,7 @@ survey_parameters <- function(newmode){
   ntrawlbj <- katnum[3]
   tidbjrenna <- katnum[4]
 
-  save(ninstrat,  file = here::here('output', 'ninstrat.RData'))
+  save(hauls_per_stratum,  file = here::here('output', 'hauls_per_stratum.RData'))
   save(dsnm,      file = here::here('output', 'dsnm.RData'))
   save(dypmax,    file = here::here('output', 'dypmax.RData'))
   save(smode,     file = here::here('output', 'smode.RData'))
@@ -122,7 +122,7 @@ survey_parameters <- function(newmode){
   save(ntrawlbj,  file = here::here('output', 'ntrawlbj.RData'))
   save(tidbjrenna,file = here::here('output', 'tidbjrenna.RData'))
   
-  inputout <- list("ninstrat"=ninstrat,"dsnm"=dsnm,"dypmax"=dypmax,"smode"=smode,"vel"=vel, "dyext"=dyext,"ntrawlbj"=ntrawlbj,"tidbjrenna"=tidbjrenna)
+  inputout <- list("hauls_per_stratum"=hauls_per_stratum,"dsnm"=dsnm,"dypmax"=dypmax,"smode"=smode,"vel"=vel, "dyext"=dyext,"ntrawlbj"=ntrawlbj,"tidbjrenna"=tidbjrenna)
   return(inputout)
 }
 

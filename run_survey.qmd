@@ -14,7 +14,7 @@ are using `renv` and have already run `renv::restore()`.
 ```{r}
  #if rendering fails, delete temp dirs manually: 
  # cd /Users/a37357/Surveydesign_EggaN25/.quarto && rm -f project-cache/deno-kv-file project-cache/deno-kv-file-shm project-cache/deno-kv-file-wal && find . -maxdepth 1 -name 'quarto-session-temp*' -exec rm -rf {} + && echo "Done — $(ls -d quarto-session-temp* 2>/dev/null | wc -l | tr -d ' ') temp dirs remaining"
-#| label: install
+#| label: installer_stratum
 #| message: false
 
 required <- c("here", "pracma")

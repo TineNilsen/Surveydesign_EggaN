@@ -2,7 +2,7 @@ run_pipeline <- function(newmode){
 # Top-level pipeline function: generates a full randomised EggaNord survey
 # route starting and ending in Tromsø. The survey covers the latitudinal region between 68°N - 80°N along the Egga slope (Eggakanten), 
 # then Bjørnøyrenna before returning to Tromsø. The survey combines acoustic zigzag transects and bottom trawl
-# stations. This script writes rutetabell.csv and all intermediate output CSVs.
+# stations. This script writes route_table.csv and all intermediate output CSVs.
 #
 # INPUT
 #   newmode : 0 = use default parameters; 1 = interactive readline override
@@ -24,7 +24,7 @@ library('pracma')
 
 bottmode <- 1               # 1=fixed trawl count, 2=equal coverage (Bjørnøyrenna)
 inputout <- survey_parameters(newmode)
-load(here::here('output','ninstrat.RData'))   # trawl haul count per Egga stratum
+load(here::here('output','hauls_per_stratum.RData'))   # trawl haul count per Egga stratum
 load(here::here('output','dsnm.RData'))       # acoustic substratum spacing (nmi) per band
 load(here::here('output','dypmax.RData'))     # western depth limit (m) per band
 load(here::here('output','smode.RData'))      # headline mode per band (1=straight, 2=curved)
@@ -33,13 +33,13 @@ load(here::here('output','dyext.RData'))      # lat extension for transect end c
 load(here::here('output','ntrawlbj.RData'))   # trawl hauls in Bjørnøyrenna
 load(here::here('output','tidbjrenna.RData')) # available acoustic survey time Bjørnøyrenna (hr)
 
-ntrawl <- sum(ninstrat)     # total trawl hauls along Eggakanten
+ntrawl <- sum(hauls_per_stratum)     # total trawl hauls along Eggakanten
 
 # --- CHECK 1: input parameters ---
 stopifnot(
-  "ninstrat must have 16 elements"       = length(ninstrat) == 16,
-  "ninstrat values must be non-negative" = all(ninstrat >= 0),
-  "stratum 16 must have 0 stations"      = ninstrat[16] == 0,
+  "hauls_per_stratum must have 16 elements"       = length(hauls_per_stratum) == 16,
+  "hauls_per_stratum values must be non-negative" = all(hauls_per_stratum >= 0),
+  "stratum 16 must have 0 stations"      = hauls_per_stratum[16] == 0,
   "dsnm must have 4 positive values"     = length(dsnm) == 4 && all(dsnm > 0),
   "dypmax values must be 1200 or 1500"   = all(dypmax %in% c(1200, 1500)),
   "smode values must be 1 or 2"          = all(smode %in% c(1, 2)),
@@ -48,16 +48,16 @@ stopifnot(
   "tidbjrenna must be positive"          = tidbjrenna > 0
 )
 cat(sprintf("[CHECK 1] Parameters OK — %d Egga strata, %d total trawls, vel=%.0f kn\n",
-            sum(ninstrat > 0), ntrawl, vel))
+            sum(hauls_per_stratum > 0), ntrawl, vel))
 lonm <- 15                  # stereographic tangent-point longitude
 latm <- 75                  # stereographic tangent-point latitude
-load(here::here('data','xylonlattromso.RData'))
+load(here::here('data','tromso_port.RData'))
 xtromso<-xylonlattromso$xtromso
 ytromso<-xylonlattromso$ytromso
 lontromso<-xylonlattromso$lontromso
 lattromso<-xylonlattromso$lattromso
 
-output1<-sample_trawl_stations(ninstrat) # Egga trawl stations only (Bjørnøyrenna handled separately)
+output1<-sample_trawl_stations(hauls_per_stratum) # Egga trawl stations only (Bjørnøyrenna handled separately)
 xytrawl<-output1$xytrawl        # ntrawl × 2 matrix: x (col 1), y (col 2) in nmi
 xydtrawl <- output1$xydtrawl    # ntrawl × 3 matrix: x, y (nmi), depth (m)
 lbdsind<-output1$lbdsind        # ntrawl × 5 matrix: lon, lat, depth, stratum index, Egga pool index
@@ -143,7 +143,7 @@ londeg <- tx$londeg         # integer degrees of longitude (floor(lon))
 lonmin <- tx$lonmin         # decimal minutes of longitude
 latdeg <- tx$latdeg         # integer degrees of latitude
 latmin <- tx$latmin         # decimal minutes of latitude
-dyp <- tx$dyp
+depth <- tx$depth
 
 xtrawlout <- tx$xtrawlout   # Egga trawl stations off the acoustic area (x nmi)
 ytrawlout <- tx$ytrawlout
@@ -268,7 +268,7 @@ write.csv(londeg,   file.path(op,'londeg.csv'))
 write.csv(lonmin,   file.path(op,'lonmin.csv'))
 write.csv(latdeg,   file.path(op,'latdeg.csv'))
 write.csv(latmin,   file.path(op,'latmin.csv'))
-write.csv(dyp,      file.path(op,'dyp.csv'))
+write.csv(depth,      file.path(op,'depth.csv'))
 write.csv(xyl,      file.path(op,'xyl.csv'))
 write.csv(xtrawlout,file.path(op,'xtrawlout.csv'))
 write.csv(ytrawlout,file.path(op,'ytrawlout.csv'))
@@ -332,8 +332,8 @@ tidbjrenna <- hrcum[ntr-1] - hrcum[ind80+1]
 tidbjrenna_tromso <- hrcum[ntr] - hrcum[ntr-1]
 tid7 <- tidbjrenna
 tid8 <- tidbjrenna_tromso
-sonetider <- data.frame(soner,c(tid1,tid2,tid3,tid4,tid5,tid6,tid7,tid8),hr)
-save(sonetider,file=here::here('output','sonetider.RData'))
+zone_times <- data.frame(soner,c(tid1,tid2,tid3,tid4,tid5,tid6,tid7,tid8),hr)
+save(zone_times,file=here::here('output','zone_times.RData'))
 
 # Round output for readability in the captain's table
 lat <- round(btr*1000)/1000
@@ -343,21 +343,21 @@ distj <- round(distj*10)/10
 hrcum <- round(hrcum*10)/10
 hrj <- round(hrj*10)/10
 
-dyp <- read.csv(here::here('output','dyp.csv'))
-dyp <- dyp[,2]
+depth <- read.csv(here::here('output','depth.csv'))
+depth <- depth[,2]
 
-rutetabell <- data.frame(lat,lon,dyp,trawl,distj,distcum,hrj,hrcum,trawlcum,achrcum,trawlhrcum)
+route_table <- data.frame(lat,lon,depth,trawl,distj,distcum,hrj,hrcum,trawlcum,achrcum,trawlhrcum)
 
-save(rutetabell,file=here::here('output','rutetabell.Rda'))
-write.csv(rutetabell,here::here('output','rutetabell.csv'))
+save(route_table,file=here::here('output','route_table.RData'))
+write.csv(route_table,here::here('output','route_table.csv'))
 
-print(cbind(ltr,btr,dtr,trtype))
-print(rutetabell)
-print(sonetider)
+#print(cbind(ltr,btr,dtr,trtype))
+#print(route_table)
+print(zone_times)
 cat(sprintf("Total survey duration: %.2f days\n", round(tid*100)/100))
 
 print('INPUT:')
-print(ninstrat)
+print(hauls_per_stratum)
 print(c(dsnm,dypmax,smode))
 print(c(dyext,ntrawlbj,inputout$tidbjrenna))
 

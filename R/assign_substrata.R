@@ -22,8 +22,8 @@ assign_substrata <- function(zigzagout,xytrawl){
 #              inn        : indices into x97/y97 of trawl stations inside polygon
 #            l = left (westward first transect), r = right (eastward first)
 
-load(here::here('data', 'uvsmooth.RData'))
-load(here::here('data', 'xiyi6880.RData'))
+load(here::here('data', 'bathymetry_contours.RData'))
+load(here::here('data', 'latitude_boundaries.RData'))
 
 z   <- zigzagout
 f   <- 6400/1.852

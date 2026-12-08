@@ -407,3 +407,60 @@ The table below maps every old function name to its replacement.
 All call sites in `R/`, `run_survey.qmd`, `survey_details.qmd`,
 `code_description.qmd`, and `CLAUDE.md` were updated. Old function names
 are preserved in the earlier sections of this document as historical context.
+
+---
+
+# Output and data file renaming (Dec 2026)
+
+Selected output and static input files were renamed to remove Norwegian
+names and cryptic abbreviations. Variable names inside the R scripts are
+unchanged; only the filename strings in `save()`, `load()`, `write.csv()`,
+and `read.csv()` calls were updated.
+
+## Norwegian output file names
+
+Three output files had Norwegian names:
+
+| Old filename | New filename | Meaning |
+|---|---|---|
+| `rutetabell.csv` | `route_table.csv` | Norwegian "route table" |
+| `rutetabell.Rda` | `route_table.RData` | Same, RData companion |
+| `sonetider.RData` | `zone_times.RData` | Norwegian "zone times" |
+| `dyp.csv` | `depth.csv` | Norwegian "depth" |
+
+The R variables `rutetabell`, `sonetider`, and `dyp` are unchanged.
+Changes confined to `pipeline.R`.
+
+## Static input data files (`data/`)
+
+Five files in `data/` were renamed with `git mv`:
+
+| Old filename | New filename | Contents |
+|---|---|---|
+| `eggadata.RData` | `trawl_candidate_pool.RData` | 192 candidate trawl positions |
+| `uvsmooth.RData` | `bathymetry_contours.RData` | Smoothed 400/700/1200/1500 m depth contours |
+| `xylonlattromso.RData` | `tromso_port.RData` | Tromsø port coordinates |
+| `bjrennainput.RData` | `bjornoya_input.RData` | Bjørnøyrenna polygon, rotation angle, bounding box |
+| `xiyi6880.RData` | `latitude_boundaries.RData` | Latitude-band boundary coordinates (68–80°N) |
+
+`load()` path strings were updated in `sample_trawl_stations.R`,
+`zigzag_one_band.R`, `assign_substrata.R`, `build_route_table.R`,
+`insert_outlier_detours.R`, and `pipeline.R`.
+
+## Norwegian variable names
+
+Three R variable names were also renamed to match the new file names:
+
+| Old variable | New variable | Scope |
+|---|---|---|
+| `rutetabell` | `route_table` | `pipeline.R` only (4 occurrences) |
+| `sonetider` | `zone_times` | `pipeline.R` only (3 occurrences) |
+| `dyp` | `depth` | `pipeline.R`, `build_route_table.R`, `insert_outlier_detours.R`, `sample_trawl_stations.R` (~27 occurrences) |
+
+`depth` is also a named field in the `tabdata`/`tabdatax` route list
+(`tabdata$depth`, `tabdatax$depth`) — all field references were updated.
+
+| `ninstrat` | `hauls_per_stratum` | `survey_parameters.R`, `sample_trawl_stations.R`, `pipeline.R` |
+
+`hauls_per_stratum` is also the saved filename (`hauls_per_stratum.RData`) and
+the named field in the `survey_parameters` return list.

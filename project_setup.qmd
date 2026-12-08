@@ -53,11 +53,11 @@ Surveydesign_EggaN25/
 │   └── xy2lb.R               # Cartesian → geographic conversion
 │
 ├── data/                 # Static input files (never written by R)
-│   ├── eggadata.RData        # 192 candidate trawl positions
-│   ├── uvsmooth.RData        # Smoothed bathymetric contour vectors
-│   ├── xylonlattromso.RData  # Tromsø port coordinates
-│   ├── bjrennainput.RData    # Bjørnøyrenna survey polygon
-│   ├── xiyi6880.RData        # Latitude-band boundary coordinates
+│   ├── trawl_candidate_pool.RData        # 192 candidate trawl positions
+│   ├── bathymetry_contours.RData        # Smoothed bathymetric contour vectors
+│   ├── tromso_port.RData  # Tromsø port coordinates
+│   ├── bjornoya_input.RData    # Bjørnøyrenna survey polygon
+│   ├── latitude_boundaries.RData        # Latitude-band boundary coordinates
 │   ├── lola400x.csv          # 400 m contour (lon/lat)
 │   ├── lonlat1200annanew.csv # 1200 m contour
 │   ├── lonlat1500annanew.csv # 1500 m contour
@@ -65,7 +65,7 @@ Surveydesign_EggaN25/
 │
 ├── output/               # Generated files (written during a run)
 │   ├── zigzagout.RData       # Full zigzag result object
-│   ├── rutetabell.csv        # Final waypoint table (captain's route)
+│   ├── route_table.csv        # Final waypoint table (captain's route)
 │   ├── lonlat68.csv          # Acoustic substratum, 68°N band
 │   ├── lonlat705.csv         # Acoustic substratum, 70.5°N band
 │   └── ...                   # All other generated CSVs and RData files
@@ -119,7 +119,7 @@ You will be prompted for each parameter, with defaults shown.
 | 6 | `mindist` | Shortest route via simulated annealing |
 | 7 | `data2tablenew` | Captain's waypoint table with Bjørnøyrenna |
 | 8 | Classify waypoints | `pointmode`, `trawlstring` assignments |
-| 9 | Write output | `rutetabell.csv`, `zigzagout.RData`, all CSVs |
+| 9 | Write output | `route_table.csv`, `zigzagout.RData`, all CSVs |
 
 ---
 
@@ -130,7 +130,7 @@ You will be prompted for each parameter, with defaults shown.
 R scripts traditionally use relative file paths:
 
 ```r
-load("data/eggadata.RData")
+load("data/trawl_candidate_pool.RData")
 ```
 
 This only works when R's working directory is the project root. If a script is run from a different location, sourced from another script, or the project is moved to a new machine, the path breaks.
@@ -142,8 +142,8 @@ The `here` package solves this by **always constructing paths relative to the pr
 When `here::here()` is called, it searches upward from the current file location until it finds a **project root marker**. For this project that marker is `Surveydesign_EggaN.Rproj`. Once found, every `here::here()` call is anchored to that directory.
 
 ```r
-here::here("data", "eggadata.RData")
-# → "/Users/a37357/Surveydesign_EggaN25/data/eggadata.RData"
+here::here("data", "trawl_candidate_pool.RData")
+# → "/Users/a37357/Surveydesign_EggaN25/data/trawl_candidate_pool.RData"
 
 here::here("output", "zigzagout.RData")
 # → "/Users/a37357/Surveydesign_EggaN25/output/zigzagout.RData"
@@ -167,12 +167,12 @@ Every file read or write in the R scripts uses `here::here()`:
 
 ```r
 # Reading static input data
-load(here::here("data", "eggadata.RData"))
+load(here::here("data", "trawl_candidate_pool.RData"))
 lonlat1200 <- read.csv(here::here("data", "lonlat1200annanew.csv"))
 
 # Writing generated output
 save(xytrawl, file = here::here("output", "xytrawl.RData"))
-write.csv(rutetabell, here::here("output", "rutetabell.csv"))
+write.csv(route_table, here::here("output", "route_table.csv"))
 ```
 
 This means scripts in `R/` always find `data/` and `output/` correctly, even though those folders are one level up from the scripts themselves.

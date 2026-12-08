@@ -48,14 +48,14 @@ bottom-trawl survey along the Egga slope (Eggakanten), (68–80°N) and Bjørnø
 
 ## Background
 
-There is a pool of 192 candidate trawl positions (`data/eggadata.RData`), from which
+There is a pool of 192 candidate trawl positions (`data/trawl_candidate_pool.RData`), from which
 bottom trawl stations are drawn. The pool is stratified by **latitude band**:
 68–70.5, 70.5–73.5, 73.5–76, 76–80°N, and **depth zone**:
 400–500 m, 500–700 m, 700–1000 m, 1000–1500 m, giving 16 strata in total.
 Stratum 16 (68–70.5°N, 1000–1500 m) has no candidate positions and is always
 empty.
 
-For each stratum, a simple random sample of size `ninstrat[j]` is drawn without replacement in `sample_trawl_stations.R`. The default draw sizes are listed in @tbl-strata. 
+For each stratum, a simple random sample of size `hauls_per_stratum[j]` is drawn without replacement in `sample_trawl_stations.R`. The default draw sizes are listed in @tbl-strata. 
 
 ```{r}
 #| label: tbl-strata
@@ -144,7 +144,7 @@ ggplot(df_sch, aes(depth_zone, lat_band)) +
 #| label: trawl-pool-data
 #| include: false
 
-load(here("data",   "eggadata.RData"))
+load(here("data",   "trawl_candidate_pool.RData"))
 load(here("output", "lbdsind.RData"))
 
 band_from_strat  <- function(s) ifelse(s <= 4, 4, ifelse(s <= 8, 3, ifelse(s <= 12, 2, 1)))
@@ -279,7 +279,7 @@ elevation model. Three contours per latitude band define the acoustic transect b
 - **400 m** — eastern (shallow) limit of the survey region (`data/lola400x.csv`)
 - **700 m** — headline reference curve; equidistant transect reference points are placed
   along this contour, and when `smode = 2` the headline itself follows its shape
-  (`data/uvsmooth.RData`, indices 24–366)
+  (`data/bathymetry_contours.RData`, indices 24–366)
 - **1200 m** / **1500 m** — western (deep) limit; default settings (`survey_parameters.R`):
   1500 m for band 70.5–73.5°N; 1200 m for all other bands (68–70.5°N, 73.5–76°N, 76–80°N)
   (`data/lbxy12anna.csv`, `data/lbxy15anna.csv`)
@@ -299,7 +299,7 @@ lola400 <- read.csv(here("data", "lola400x.csv"), header = FALSE)
 lon4c <- lola400[, 1]; lat4c <- lola400[, 2]
 
 # 700 m — earth radians from uvsmooth, survey-area index range 24:366
-load(here("data", "uvsmooth.RData"))
+load(here("data", "bathymetry_contours.RData"))
 uv  <- uvsmooth[[1]]
 x7c <- uv$u7sm[24:366]; y7c <- uv$v7sm[24:366]
 ll7 <- cartesian_to_geo(x7c * f, y7c * f, 15, 75)
@@ -441,12 +441,12 @@ Working in geographic degrees would therefore distort spacing along the 700 m re
 
 The stereographic projection is conformal (angle-preserving) and has low distortion across the survey area (68–80°N, roughly 5–20°E).
 At the tangent point the scale factor is exactly 1; it reaches approximately 1.004 at the southern tip of the survey area (68°N), meaning distances are overestimated by less than 0.4% at worst.
-The bathymetric contour data in `uvsmooth.RData` are stored in earth radians (scaled by $R = 6400/1.852$ nautical miles to convert to nmi), all other coordinate objects in the pipeline use nautical miles directly.
+The bathymetric contour data in `bathymetry_contours.RData` are stored in earth radians (scaled by $R = 6400/1.852$ nautical miles to convert to nmi), all other coordinate objects in the pipeline use nautical miles directly.
 
 ## Seven-step algorithm
 
 1. **Load bathymetry.** Smoothed 400 m, 700 m, 1200 m and 1500 m depth
-   contours are loaded from `data/uvsmooth.RData`. These were derived
+   contours are loaded from `data/bathymetry_contours.RData`. These were derived
    from ETOPO2 bathymetry and represent the survey area from 68 to 80°N.
 
 2. **Extend contours.** Each contour is extended slightly south (and
@@ -1718,7 +1718,7 @@ To simplify the zigzag geometry, the polygon is rotated by angle `tet` (default 
 In the rotated $(u, v)$ coordinate frame, the polygon's long axis aligns approximately with the $u$-axis (horizontal), so the zigzag can be designed as a simple alternating pattern between a southern ($v_\text{min}$) and northern ($v_\text{max}$) boundary.
 
 **Step 2 — Bounding rectangle.**
-Before `zigzag_bjornoya` is called, the axis-aligned bounding rectangle of the rotated polygon in the $(u, v)$ frame is pre-computed and stored in `bjrennainput.RData` as the vectors `urect` and `vrect` (each a 4-element closed polygon in earth radians).
+Before `zigzag_bjornoya` is called, the axis-aligned bounding rectangle of the rotated polygon in the $(u, v)$ frame is pre-computed and stored in `bjornoya_input.RData` as the vectors `urect` and `vrect` (each a 4-element closed polygon in earth radians).
 Inside the function its four extremes are extracted:
 
 ```r
@@ -1773,7 +1773,7 @@ Note that `zigzag_bjornoya.R` uses a local stereographic tangent point of lon = 
 #| label: fig-bjrenna-data
 
 # --- Panel (b): geographic frame ---
-load(here("data", "bjrennainput.RData"))
+load(here("data", "bjornoya_input.RData"))
 bj_poly_df <- data.frame(
   lon = bjrenna[[1]]$lonbjrenna,
   lat = bjrenna[[1]]$latbjrenna
@@ -1910,12 +1910,12 @@ Four time series are computed for every waypoint:
 | `achrcum` | Acoustic-only cumulative time, excluding trawl haul time (hr) |
 | `trawlhrcum` | Cumulative trawl haul time only (hr) |
 
-A per-zone time breakdown (`sonetider`) is also computed, dividing the route into eight segments: Tromsø→68°N, each of the four Egga latitude bands, the transit to Bjørnøyrenna, Bjørnøyrenna itself, and the return to Tromsø.
+A per-zone time breakdown (`zone_times`) is also computed, dividing the route into eight segments: Tromsø→68°N, each of the four Egga latitude bands, the transit to Bjørnøyrenna, Bjørnøyrenna itself, and the return to Tromsø.
 
 ## Output files
 
-The final captain's table `rutetabell.csv` is written to `output/` with one row per waypoint, containing latitude, longitude, depth, trawl flag, segment distance, cumulative distance, segment time, and cumulative time.
-All intermediate coordinate vectors (`lon`, `lat`, `ltr`, `btr`, `dyp`, `xyl`, etc.) and point-type index vectors (`j0`–`j4`) are also written as individual CSV files to `output/`.
+The final captain's table `route_table.csv` is written to `output/` with one row per waypoint, containing latitude, longitude, depth, trawl flag, segment distance, cumulative distance, segment time, and cumulative time.
+All intermediate coordinate vectors (`lon`, `lat`, `ltr`, `btr`, `depth`, `xyl`, etc.) and point-type index vectors (`j0`–`j4`) are also written as individual CSV files to `output/`.
 
 ```{r}
 #| label: fig-route

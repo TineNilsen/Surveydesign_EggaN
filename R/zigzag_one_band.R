@@ -3,7 +3,7 @@ zigzag_one_band <- function(lat1,lat2,dsnm,dypmax,dyext,smode){
 # one EggaNord latitude band [lat1, lat2].
 #
 # Algorithm:
-#   1. Load smoothed 400m/700m/1200m/1500m bathymetric contours (uvsmooth.RData).
+#   1. Load smoothed 400m/700m/1200m/1500m bathymetric contours (bathymetry_contours.RData).
 #   2. Extend all contours slightly south (by dyext) and north for clean transect
 #      entry and exit at the band boundaries.
 #   3. If smode==1, replace the 700m curve with a straight line.
@@ -674,7 +674,7 @@ return(list(xlat1,ylat1,alat1,blat1,xlat2,ylat2,alat2,blat2))
 }
 
 # --- Step 1: load smoothed 400m/700m/1200m/1500m bathymetric contours ---
-# uvsmooth.RData contains a single-element list whose first element is a named
+# bathymetry_contours.RData contains a single-element list whose first element is a named
 # list with the following fields (all coordinates in Cartesian earth radians,
 # stereographic projection centred at lon=15°E, lat=75°N):
 #
@@ -687,7 +687,7 @@ return(list(xlat1,ylat1,alat1,blat1,xlat2,ylat2,alat2,blat2))
 # small-scale irregularities. They cover a broader area than the survey;
 # the j*sm index vectors (overridden below for 400/700/1200m) clip each
 # contour to the EggaNord survey extent (68–80°N).
-load(here::here('data','uvsmooth.RData')) # smoothed depth contours from etopo2
+load(here::here('data','bathymetry_contours.RData')) # smoothed depth contours from etopo2
 uvsmooth<-uvsmooth[[1]]
 
 lonm <- 15  # stereographic tangent-point longitude
@@ -738,7 +738,7 @@ y12 <- v12sm
 x15 <- u15sm
 y15 <- v15sm
 
-# Override the index vectors loaded from uvsmooth.RData with hardcoded ranges
+# Override the index vectors loaded from bathymetry_contours.RData with hardcoded ranges
 # that were manually calibrated to clip each contour to the EggaNord survey
 # area (68–80°N). The stored j*sm values cover a broader geographic extent and
 # were found to be slightly off for this survey geometry.
