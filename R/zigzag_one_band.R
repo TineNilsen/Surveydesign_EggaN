@@ -1,4 +1,4 @@
-zigzagrevnewx <- function(lat1,lat2,dsnm,dypmax,dyext,smode){
+zigzag_one_band <- function(lat1,lat2,dsnm,dypmax,dyext,smode){
 # Generates a randomised equal-probability acoustic zigzag survey design for
 # one EggaNord latitude band [lat1, lat2].
 #
@@ -86,17 +86,17 @@ ney <- yj[3]  # north-east y
 nwy <- yj[4]  # north-west y
 
 # Convert depth contour arrays to geographic degrees for polygon clipping.
-lon4lat4 <- xy2lb(x4*f,y4*f,lonm,latm)
+lon4lat4 <- cartesian_to_geo(x4*f,y4*f,lonm,latm)
 lon4 <- lon4lat4[,1]
 lat4 <- lon4lat4[,2]
-lon12lat12 <- xy2lb(x12*f,y12*f,lonm,latm)
+lon12lat12 <- cartesian_to_geo(x12*f,y12*f,lonm,latm)
 lon12 <- lon12lat12[,1]
 lat12 <- lon12lat12[,2]
-lon15lat15 <- xy2lb(x15*f,y15*f,lonm,latm)
+lon15lat15 <- cartesian_to_geo(x15*f,y15*f,lonm,latm)
 lon15 <- lon15lat15[,1]
 lat15 <- lon15lat15[,2]
 
-# Re-coerce after conversion (xy2lb can return a data frame on some paths).
+# Re-coerce after conversion (cartesian_to_geo can return a data frame on some paths).
 x4 <- as.matrix(x4)
 y4 <- as.matrix(y4)
 x12 <- as.matrix(x12)
@@ -105,21 +105,21 @@ x15 <- as.matrix(x15)
 y15 <- as.matrix(y15)
 
 # Convert the four quadrilateral corners to geographic degrees.
-lonjlatj <- xy2lb(xj*f,yj*f,lonm,latm)
+lonjlatj <- cartesian_to_geo(xj*f,yj*f,lonm,latm)
 lonj <- lonjlatj[,1]
 latj <- lonjlatj[,2]
 # Convert each named corner from Cartesian earth radians to geographic degrees.
 # Naming: l = longitude, b = latitude (breddegrad).
-swlswb <- xy2lb(swx*f,swy*f,lonm,latm)
+swlswb <- cartesian_to_geo(swx*f,swy*f,lonm,latm)
 swl <- swlswb[,1]  # SW longitude
 swb <- swlswb[,2]  # SW latitude
-selseb <- xy2lb(sex*f,sey*f,lonm,latm)
+selseb <- cartesian_to_geo(sex*f,sey*f,lonm,latm)
 sel <- selseb[,1]  # SE longitude
 seb <- selseb[,2]  # SE latitude
-nelneb <- xy2lb(nex*f,ney*f,lonm,latm)
+nelneb <- cartesian_to_geo(nex*f,ney*f,lonm,latm)
 nel <- nelneb[,1]  # NE longitude
 neb <- nelneb[,2]  # NE latitude
-nwlnwb <- xy2lb(nwx*f,nwy*f,lonm,latm)
+nwlnwb <- cartesian_to_geo(nwx*f,nwy*f,lonm,latm)
 nwl <- nwlnwb[,1]  # NW longitude
 nwb <- nwlnwb[,2]  # NW latitude
 
@@ -587,7 +587,7 @@ if (upmode == 2){
 }
 
 # upmode 9: entirely outside the band — return the raw quadrilateral with zero area.
-# (The calling code in zigzagrevnewx discards substrata where jout == 1.)
+# (The calling code in zigzag_one_band discards substrata where jout == 1.)
 if (upmode == 9) {
   nj <- 0
   xsub <- c(swx, sex, nex, nwx)
@@ -595,14 +595,14 @@ if (upmode == 9) {
 }
 
 # Convert the final polygon vertices from geographic degrees (lon/lat) back to
-# earth radians so the output is consistent with the rest of zigzagrevnewx.
+# earth radians so the output is consistent with the rest of zigzag_one_band.
 # ls/bs = longitude/latitude in decimal degrees (returned for display).
 # xs/ys = same vertices in earth radians (returned for inpolygon testing).
 ls <- xsub
 bs <- ysub
 xs <- ls
 ys <- bs
-xsys = lb2xy(ls,bs,lonm,latm)
+xsys = geo_to_cartesian(ls,bs,lonm,latm)
 xs <- xsys[,1]
 ys <- xsys[,2]
 xs <- xs/f
@@ -660,8 +660,8 @@ nli <- length(li)
 lonmdeg <- lonm
 latmdeg <- latm
 faktor <- 6400/1.852
-xylat1 <- lb2xy(li,lat1*rep(1,length(li)),lonmdeg,latmdeg)
-xylat2 <- lb2xy(li,lat2*rep(1,length(li)),lonmdeg,latmdeg)
+xylat1 <- geo_to_cartesian(li,lat1*rep(1,length(li)),lonmdeg,latmdeg)
+xylat2 <- geo_to_cartesian(li,lat2*rep(1,length(li)),lonmdeg,latmdeg)
 xlat1 <- xylat1[,1]/faktor
 ylat1 <- xylat1[,2]/faktor
 xlat2 <- xylat2[,1]/faktor
@@ -769,7 +769,7 @@ y15 <- lbxy15[,4]/f
 # Load the monotone 400m contour (manually curated to be single-valued in y)
 # and convert from geographic degrees to Cartesian earth radians.
 lola400mono <- read.csv(here::here('data','lola400x.csv'))
-xy4mono <- lb2xy(lola400mono[,1],lola400mono[,2],lonm,latm)
+xy4mono <- geo_to_cartesian(lola400mono[,1],lola400mono[,2],lonm,latm)
 x4 <- xy4mono[,1]/f
 y4 <- xy4mono[,2]/f
 
@@ -783,7 +783,7 @@ x7 <- xx[[2]]
 y7 <- xout1
 y7init <- y7
 x7init <- x7
-lonlat    <- xy2lb(x7init*f,y7init*f,lonm,latm)
+lonlat    <- cartesian_to_geo(x7init*f,y7init*f,lonm,latm)
 lon7init  <- lonlat[,1]
 lat7init  <- lonlat[,2]
 
@@ -796,16 +796,16 @@ if (dypmax == 1500){
 
 # Convert all four contours from Cartesian earth radians to geographic degrees
 # to build the lon*/lat* arrays used for latitude-based filtering throughout.
-lonlat <- xy2lb(x4*f,y4*f,lonm,latm)
+lonlat <- cartesian_to_geo(x4*f,y4*f,lonm,latm)
 lon4   <- lonlat[,1]
 lat4   <- lonlat[,2]
-lonlat <- xy2lb(x7*f,y7*f,lonm,latm)
+lonlat <- cartesian_to_geo(x7*f,y7*f,lonm,latm)
 lon7   <- lonlat[,1]
 lat7   <- lonlat[,2]
-lonlat <- xy2lb(x12*f,y12*f,lonm,latm)
+lonlat <- cartesian_to_geo(x12*f,y12*f,lonm,latm)
 lon12  <- lonlat[,1]
 lat12  <- lonlat[,2]
-lonlat <- xy2lb(x15*f,y15*f,lonm,latm)
+lonlat <- cartesian_to_geo(x15*f,y15*f,lonm,latm)
 lon15  <- lonlat[,1]
 lat15  <- lonlat[,2]
 
@@ -818,7 +818,7 @@ dxs <- dys/b7s # x-extension southwards
 
 y7 <-c((dys + y7[j7s]),y7[(j7s+1):length(y7)])# adjusting 700m y-coord
 x7 <-c((dxs + x7[j7s]), x7[(j7s+1):length(x7)])# adjusting 700m x-coord
-lonlat <- xy2lb(x7*f,y7*f,lonm,latm)# adjusting 700m lon-lat
+lonlat <- cartesian_to_geo(x7*f,y7*f,lonm,latm)# adjusting 700m lon-lat
 lon7<-lonlat[,1]
 lat7<-lonlat[,2]
 
@@ -827,7 +827,7 @@ j4s <- j4s[length(j4s)]# above (700m),now for 400m
 
 y4 <- c(dys + y4[j4s], y4[(j4s+1):length(y4)])
 x4 <- c(dxs + x4[j4s], x4[(j4s+1):length(x4)])
-lonlat <- xy2lb(x4*f,y4*f,lonm,latm)
+lonlat <- cartesian_to_geo(x4*f,y4*f,lonm,latm)
 lon4<-lonlat[,1]
 lat4<-lonlat[,2]
 
@@ -835,7 +835,7 @@ j12s <- which(lat12 < lat1)# adjustment soutwhards as
 j12s <- j12s[length(j12s)]# above, now for 1200m
 y12 <- c(dys + y12[j12s], y12[(j12s+1):length(y12)])
 x12 <- c(dxs + x12[j12s], x12[(j12s+1):length(x12)])
-lonlat <- xy2lb(x12*f,y12*f,lonm,latm)
+lonlat <- cartesian_to_geo(x12*f,y12*f,lonm,latm)
 lon12<-lonlat[,1]
 lat12<-lonlat[,2]
 
@@ -843,7 +843,7 @@ j15s <- which(lat15 < lat1)# adjustment soutwhards as
 j15s <- j15s[length(j15s)]# above, now for 1200m
 y15 <- c(dys + y15[j15s], y15[(j15s+1):length(y15)])
 x15 <- c(dxs + x15[j15s], x15[(j15s+1):length(x15)])
-lonlat<- xy2lb(x15*f,y15*f,lonm,latm)
+lonlat<- cartesian_to_geo(x15*f,y15*f,lonm,latm)
 lon15<-lonlat[,1]
 lat15<-lonlat[,2]
 
@@ -857,7 +857,7 @@ dyn <- seq(y7[j7n],y7[j7n]+dyext,length.out=length(lat7)-j7n)-y7[j7n]
 dxn <- dyn/b7n
 y7 <- c(y7[1:j7n], dyn + y7[j7n])
 x7 <- c(x7[1:j7n], dxn + x7[j7n])
-lonlat<- xy2lb(x7*f,y7*f,lonm,latm)
+lonlat<- cartesian_to_geo(x7*f,y7*f,lonm,latm)
 lon7<-lonlat[,1]
 lat7<-lonlat[,2]
 
@@ -865,7 +865,7 @@ j4n <- which(lat4 > lat2)
 j4n <- j4n[1]
 y4 <- c(y4[1:j4n], dyn + y4[j4n])
 x4 <- c(x4[1:j4n], dxn + x4[j4n])
-lonlat <- xy2lb(x4*f,y4*f,lonm,latm)
+lonlat <- cartesian_to_geo(x4*f,y4*f,lonm,latm)
 lon4<-lonlat[,1]
 lat4<-lonlat[,2]
 
@@ -873,7 +873,7 @@ j12n <- which(lat12 > lat2)
 j12n <- j12n[1]
 y12 <- c(y12[1:j12n], dyn + y12[j12n])
 x12 <- c(x12[1:j12n], dxn + x12[j12n])
-lonlat <- xy2lb(x12*f,y12*f,lonm,latm)
+lonlat <- cartesian_to_geo(x12*f,y12*f,lonm,latm)
 lon12<-lonlat[,1]
 lat12<-lonlat[,2]
 
@@ -881,7 +881,7 @@ j15n <- which(lat15 > lat2)
 j15n <- j15n[1]
 y15 <- c(y15[1:j15n], dyn + y15[j15n])
 x15 <- c(x15[1:j15n], dxn + x15[j15n])
-lonlat <- xy2lb(x15*f,y15*f,lonm,latm)
+lonlat <- cartesian_to_geo(x15*f,y15*f,lonm,latm)
 lon15<-lonlat[,1]
 lat15<-lonlat[,2]
 
@@ -912,19 +912,19 @@ if (smode == 1){
 
 # Convert all four contours from Cartesian (earth radians) to geographic degrees
 # after the step-3 substitution so lon/lat arrays are consistent with x/y arrays.
-lonlat <- xy2lb(x4*f,y4*f,lonm,latm)
+lonlat <- cartesian_to_geo(x4*f,y4*f,lonm,latm)
 lon4<-lonlat[,1]
 lat4<-lonlat[,2]
 
-lonlat <- xy2lb(x7*f,y7*f,lonm,latm)
+lonlat <- cartesian_to_geo(x7*f,y7*f,lonm,latm)
 lon7<-lonlat[,1]
 lat7<-lonlat[,2]
 
-lonlat <- xy2lb(x12*f,y12*f,lonm,latm)
+lonlat <- cartesian_to_geo(x12*f,y12*f,lonm,latm)
 lon12<-lonlat[,1]
 lat12<-lonlat[,2]
 
-lonlat <- xy2lb(x15*f,y15*f,lonm,latm)
+lonlat <- cartesian_to_geo(x15*f,y15*f,lonm,latm)
 lon15<-lonlat[,1]
 lat15<-lonlat[,2]
 
@@ -939,7 +939,7 @@ j1 <- which(lat7 < lat1)
 j1 <- j1[length(j1)]
 fac1 <- (lat1-lat7[j1])/(lat7[j1+1]-lat7[j1])
 lon1 <- lon7[j1] + fac1*(lon7[j1+1]-lon7[j1])
-xy <- lb2xy(lon1,lat1,lonm,latm)
+xy <- geo_to_cartesian(lon1,lat1,lonm,latm)
 x1<-xy[,1]
 y1<-xy[,2]
 x1 <- x1/f
@@ -953,7 +953,7 @@ j2 <- which(lat7 < lat2)
 j2 <- j2[length(j2)]
 fac2 <- (lat2-lat7[j2])/(lat7[j2+1]-lat7[j2])
 lon2 <- lon7[j2] + fac2*(lon7[j2+1]-lon7[j2])
-xy <- lb2xy(lon2,lat2,lonm,latm)
+xy <- geo_to_cartesian(lon2,lat2,lonm,latm)
 x2<-xy[,1]
 y2<-xy[,2]
 x2 <- x2/f
@@ -1186,11 +1186,11 @@ for (j in 1:(ns-1)){
 # z = zigzag, l = left, r = right, b = latitutde, s = south, n = north
 
 # left zigzag
-lonlat <- xy2lb(xzl*f,yzl*f,lonm,latm)
+lonlat <- cartesian_to_geo(xzl*f,yzl*f,lonm,latm)
 ll<-lonlat[,1]
 bl<-lonlat[,2]
 
-lonlat <- xy2lb(xzr*f,yzr*f,lonm,latm)
+lonlat <- cartesian_to_geo(xzr*f,yzr*f,lonm,latm)
 lr<-lonlat[,1]
 br<-lonlat[,2]
 jbl <- which(bl > lat1 & bl < lat2)
@@ -1205,7 +1205,7 @@ j <- which(bls < lat1)
 j <- j[length(j)]
 fac <- (lat1-bls[j])/(bls[j+1]-bls[j])
 lzls <- lls[j] + fac*(lls[j+1]-lls[j])
-xy <- lb2xy(lzls,lat1,lonm,latm)
+xy <- geo_to_cartesian(lzls,lat1,lonm,latm)
 xzls<-xy[,1]
 yzls<-xy[,2]
 xzls <- xzls/f
@@ -1215,7 +1215,7 @@ j <- which(bln < lat2)
 j <- j[length(j)]
 fac <- (lat2-bln[j])/(bln[j+1]-bln[j])
 lzln <- lln[j] + fac*(lln[j+1]-lln[j])
-xy <- lb2xy(lzln,lat2,lonm,latm)
+xy <- geo_to_cartesian(lzln,lat2,lonm,latm)
 xzln<-xy[,1]
 yzln<-xy[,2]
 xzln <- xzln/f
@@ -1231,7 +1231,7 @@ j <- which(brs < lat1)
 j <- j[length(j)]
 fac <- (lat1-brs[j])/(brs[j+1]-brs[j])
 lzrs <- lrs[j] + fac*(lrs[j+1]-lrs[j])
-xy <- lb2xy(lzrs,lat1,lonm,latm)
+xy <- geo_to_cartesian(lzrs,lat1,lonm,latm)
 xzrs<-xy[,1]
 yzrs<-xy[,2]
 xzrs <- xzrs/f
@@ -1241,7 +1241,7 @@ j <- which(brn < lat2)
 j <- j[length(j)]
 fac <- (lat2-brn[j])/(brn[j+1]-brn[j])
 lzrn <- lrn[j] + fac*(lrn[j+1]-lrn[j])
-xy<- lb2xy(lzrn,lat2,lonm,latm)
+xy<- geo_to_cartesian(lzrn,lat2,lonm,latm)
 xzrn<-xy[,1]
 yzrn<-xy[,2]
 

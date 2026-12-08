@@ -1,6 +1,6 @@
-xy2lb <- function(x, y, lonmdeg, latmdeg){
+cartesian_to_geo <- function(x, y, lonmdeg, latmdeg){
 # Inverse stereographic projection: Cartesian nautical miles -> geographic coordinates.
-# Reverses lb2xy(). The tangent-point arguments must match those used in lb2xy().
+# Reverses geo_to_cartesian(). The tangent-point arguments must match those used in geo_to_cartesian().
 #
 # INPUT
 #   x, y            : easting and northing in nautical miles (vectors)

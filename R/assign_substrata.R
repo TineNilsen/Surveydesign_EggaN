@@ -1,4 +1,4 @@
-stratcumnew <- function(zigzagout,xytrawl){
+assign_substrata <- function(zigzagout,xytrawl){
 # Assembles per-substratum strata structures for all four EggaNord latitude
 # bands. For each band and each zigzag direction (left/right), it steps through
 # the acoustic substrata and records: southern/northern boundary points (xys,
@@ -6,7 +6,7 @@ stratcumnew <- function(zigzagout,xytrawl){
 # fall inside the substratum polygon (xyt, found via inpolygon).
 #
 # INPUT
-#   zigzagout : list from zigzagbatchrevx(); contains zigzag turning points,
+#   zigzagout : list from zigzag_all_bands(); contains zigzag turning points,
 #               substratum boundary polygons, and random waypoints for each band
 #   xytrawl   : n×2 matrix; Cartesian trawl station coordinates (nmi)
 #

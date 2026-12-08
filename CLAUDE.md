@@ -18,7 +18,7 @@ Rscript -e "quarto::quarto_render('run_survey.qmd')"
 # or open in Positron/RStudio and run chunks in run_survey.qmd
 ```
 
-`run_survey.qmd` sources all functions in `R/` in dependency order, then calls `enrunelvarfinal(newmode = 0)`.
+`run_survey.qmd` sources all functions in `R/` in dependency order, then calls `run_pipeline(newmode = 0)`.
 
 Set `newmode = 1` for interactive parameter input (strata counts, ship speed, depth limits, etc.). An `!interactive()` guard in `survey_parameters.R` forces `newmode = 0` automatically when running non-interactively (e.g. during a Quarto render), so `newmode = 1` is safe to leave set in `run_survey.qmd`.
 
@@ -34,29 +34,29 @@ archive/    Older versions and legacy MATLAB files
 
 ## Pipeline
 
-All steps are executed inside `enrunelvarfinal()` (defined in `pipeline.R`).
+All steps are executed inside `run_pipeline()` (defined in `pipeline.R`).
 
 | Step | File | Function | Purpose |
 |------|------|----------|---------|
-| 1 | `survey_parameters.R` | `enruninput` | Interactive/default parameter input; saves 8 RData files to `output/` |
-| 2 | `sample_trawl_stations.R` | `Trawlposcreate` | Random trawl station draw from `eggadata.RData`; saves `xytrawl.RData`, `lbdsind.RData` |
-| 3 | `zigzag_all_bands.R` | `zigzagbatchrevx` | Calls `zigzagrevnewx` (`zigzag_one_band.R`) for 4 latitude bands |
-| 4 | `export_substrata_csv.R` | `substratcsvstore` | Writes per-zone acoustic substratum CSVs to `output/` |
-| 5 | `assign_substrata.R` | `stratcumnew` | Assembles strata + trawl positions; assigns trawl stations to substratum polygons via `inpolygon` |
-| 6 | `optimise_route.R` | `mindist` | Shortest-route assembly; uses `indcreate` (`permutations.R`, exhaustive, m < 11) or `travsalesor19` (`travelling_salesman.R`, SA, m ≥ 11) |
-| 7 | `build_route_table.R` | `data2tablenew` | Captain-friendly waypoint table including Bjørnøyrenna; calls `subindout` (`insert_outlier_detours.R`) and `zigzagrectxrev` (`zigzag_bjornoya.R`) |
+| 1 | `survey_parameters.R` | `survey_parameters` | Interactive/default parameter input; saves 8 RData files to `output/` |
+| 2 | `sample_trawl_stations.R` | `sample_trawl_stations` | Random trawl station draw from `eggadata.RData`; saves `xytrawl.RData`, `lbdsind.RData` |
+| 3 | `zigzag_all_bands.R` | `zigzag_all_bands` | Calls `zigzag_one_band` (`zigzag_one_band.R`) for 4 latitude bands |
+| 4 | `export_substrata_csv.R` | `export_substrata_csv` | Writes per-zone acoustic substratum CSVs to `output/` |
+| 5 | `assign_substrata.R` | `assign_substrata` | Assembles strata + trawl positions; assigns trawl stations to substratum polygons via `inpolygon` |
+| 6 | `optimise_route.R` | `optimise_route` | Shortest-route assembly; uses `generate_permutations` (`permutations.R`, exhaustive, m < 11) or `simulated_annealing` (`travelling_salesman.R`, SA, m ≥ 11) |
+| 7 | `build_route_table.R` | `build_route_table` | Captain-friendly waypoint table including Bjørnøyrenna; calls `insert_outlier_detours` (`insert_outlier_detours.R`) and `zigzag_bjornoya` (`zigzag_bjornoya.R`) |
 | 8 | `pipeline.R` body | — | Assigns `trtype`/`pointmode`, computes cumulative distances and times, writes `rutetabell.csv` and all output CSVs |
 
-`export_substrata_csv_alt.R` (`acstrat2csv`) is a standalone utility not called by the pipeline; it re-exports substratum boundaries in an alternative CSV format from `zigzagout.RData`.
+`export_substrata_csv_alt.R` (`export_substrata_csv_alt`) is a standalone utility not called by the pipeline; it re-exports substratum boundaries in an alternative CSV format from `zigzagout.RData`.
 
 ## Coordinate system
 
 Stereographic tangent-plane projection centred at lon=15°E, lat=75°N. Distances in nautical miles.
 
-- `lb2xy(lon, lat, lonm, latm)` — geographic degrees → Cartesian nautical miles
-- `xy2lb(x, y, lonm, latm)` — Cartesian nautical miles → geographic degrees
+- `geo_to_cartesian(lon, lat, lonm, latm)` — geographic degrees → Cartesian nautical miles
+- `cartesian_to_geo(x, y, lonm, latm)` — Cartesian nautical miles → geographic degrees
 
-All internal computation uses Cartesian coordinates. Outputs are converted to geographic degrees before writing. Exception: Bjørnøyrenna coordinates in `zigzag_bjornoya.R` (`zigzagrectxrev`) use a local tangent point (lat=70°N) and are re-projected to lat=75°N in `build_route_table.R` and `pipeline.R`.
+All internal computation uses Cartesian coordinates. Outputs are converted to geographic degrees before writing. Exception: Bjørnøyrenna coordinates in `zigzag_bjornoya.R` (`zigzag_bjornoya`) use a local tangent point (lat=70°N) and are re-projected to lat=75°N in `build_route_table.R` and `pipeline.R`.
 
 ## Key data files
 
@@ -75,8 +75,8 @@ All internal computation uses Cartesian coordinates. Outputs are converted to ge
 | File | Format | Description |
 |------|--------|-------------|
 | `zigzagout.RData` | RDS (`saveRDS`) | Full zigzag result object — use `readRDS()` |
-| `strata.RData` | RDS (`saveRDS`) | Per-substratum strata structures from `stratcumnew` — use `readRDS()` |
-| `bjrenna_zigzag.RData` | RDS (`saveRDS`) | Bjørnøyrenna zigzag result from `zigzagrectxrev` — use `readRDS()` |
+| `strata.RData` | RDS (`saveRDS`) | Per-substratum strata structures from `assign_substrata` — use `readRDS()` |
+| `bjrenna_zigzag.RData` | RDS (`saveRDS`) | Bjørnøyrenna zigzag result from `zigzag_bjornoya` — use `readRDS()` |
 | `lbdsind.RData` | RData (`save`) | 97×5 matrix: lon, lat, depth, stratum (1–16), pool index — use `load()` |
 | `xytrawl.RData` | RData (`save`) | n×2 Egga trawl station coordinates (nmi) — use `load()` |
 | `rutetabell.csv` | CSV | Final captain's waypoint table |
@@ -106,7 +106,7 @@ All R scripts have been documented with English-language function-level headers 
 
 Stale code (commented-out blocks, timing instrumentation, MATLAB artefacts) was removed from all scripts. See `code_fixes_log.qmd` for the full record.
 
-`survey_details.qmd` has been substantially extended (Dec 2026) to cover: the full 7-step `zigzagrevnewx` algorithm with worked figures for all latitude bands; the route optimisation (`mindist`) step with the waypoint coordinate matrix and distance vector; the Bjørnøyrenna 7-step algorithm including bounding rectangle, transect spacing derivation, and both `bottmode` options; and the final route construction (trawl classification, outlier detours, Bjørnøyrenna splicing, `trtype` coding, cumulative distance/time output).
+`survey_details.qmd` has been substantially extended (Dec 2026) to cover: the full 7-step `zigzag_one_band` algorithm with worked figures for all latitude bands; the route optimisation (`optimise_route`) step with the waypoint coordinate matrix and distance vector; the Bjørnøyrenna 7-step algorithm including bounding rectangle, transect spacing derivation, and both `bottmode` options; and the final route construction (trawl classification, outlier detours, Bjørnøyrenna splicing, `trtype` coding, cumulative distance/time output).
 
 **Legacy CSV files moved to `archive/`:** `xyzl68.csv`, `xyzr68.csv`, `xyrnd68.csv`, `xyzl705.csv`, `xyzr705.csv`, `xyrnd705.csv`, `xyzl735.csv`, `xyzr735.csv`, `xyrnd735.csv`, `xyzl76.csv`, `xyzr76.csv`, `xyrnd76.csv`. These were written only by `archive/enrunnew.R` and are **not** produced by the current pipeline. `survey_details.qmd` reads zigzag data from `output/zigzagout.RData` via `readRDS()`. Do not read from the legacy CSV files.
 

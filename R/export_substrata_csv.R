@@ -1,4 +1,4 @@
-substratcsvstore <- function(zigzagout) {
+export_substrata_csv <- function(zigzagout) {
 # Writes per-latitude-band acoustic substratum boundary coordinates to CSV for
 # use in route planning and GIS. Column 2 of each xacstrat/yacstrat matrix
 # holds decimal-degree coordinates. NA rows (empty substrata) are dropped.

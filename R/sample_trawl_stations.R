@@ -1,4 +1,4 @@
-Trawlposcreate <- function(ninstrat){
+sample_trawl_stations <- function(ninstrat){
 # Draws random trawl station positions from a pool of 192 candidate EggaNord
 # positions, stratified by latitude band × depth band. Within each stratum a
 # simple random sample of size ninstrat[j] is drawn without replacement.
@@ -51,7 +51,7 @@ lat <- lbdsind[,2]
 dyp <- lbdsind[,3]
 
 # Convert lon/lat to Cartesian coordinates and save outputs.
-xytrawl <- lb2xy(lon,lat,lonm,latm)
+xytrawl <- geo_to_cartesian(lon,lat,lonm,latm)
 xydtrawl <- cbind(xytrawl,dyp)
 save(xytrawl,file=here::here('output','xytrawl.RData'))
 save(lbdsind,file=here::here('output','lbdsind.RData'))

@@ -287,3 +287,123 @@ Additionally, `xastrat`/`yastrat` were pre-initialised at the top of the loop as
 xacstrat[[j]] <- cbind(xs, ls)
 yacstrat[[j]] <- cbind(ys, bs)
 ```
+
+---
+
+# Script renaming (Dec 2026)
+
+All 16 R scripts in `R/` were renamed to give each file a name that reflects
+its role in the pipeline rather than its implementation history. The renaming
+was applied with `git mv`; function names inside the scripts are unchanged.
+
+The table below maps every old filename to its replacement.
+
+## Pipeline orchestration
+
+| Old filename | New filename | Role |
+|---|---|---|
+| `enrunelvarfinal.R` | `pipeline.R` | Top-level function; runs all pipeline steps, writes all outputs |
+| `enruninput.R` | `survey_parameters.R` | Collects and saves the eight design parameters to `output/` |
+
+## Egga slope — zigzag design
+
+| Old filename | New filename | Role |
+|---|---|---|
+| `zigzagbatchrevx.R` | `zigzag_all_bands.R` | Calls `zigzagrevnewx` for each of the four latitude bands |
+| `zigzagrevnewx.R` | `zigzag_one_band.R` | 7-step zigzag algorithm for a single latitude band |
+| `stratcumnew.R` | `assign_substrata.R` | Assigns trawl stations to substratum polygons via `inpolygon` |
+| `substratcsvstore.R` | `export_substrata_csv.R` | Writes per-substratum boundary CSVs to `output/` |
+| `acstrat2csv.R` | `export_substrata_csv_alt.R` | Standalone alternative CSV export (not called by pipeline) |
+
+## Egga slope — trawl stations
+
+| Old filename | New filename | Role |
+|---|---|---|
+| `Trawlposcreate.R` | `sample_trawl_stations.R` | Stratified random draw of trawl positions from 192 candidates |
+
+## Route optimisation
+
+| Old filename | New filename | Role |
+|---|---|---|
+| `mindist.R` | `optimise_route.R` | Finds shortest visit order through acoustic waypoints and trawl stations |
+| `indcreate.R` | `permutations.R` | Generates all $m!$ index permutations for exhaustive search ($m < 11$) |
+| `travsalex.R` | `travelling_salesman.R` | Simulated annealing TSP solver for substrata with $m \geq 11$ waypoints |
+
+## Final table assembly
+
+| Old filename | New filename | Role |
+|---|---|---|
+| `data2tablenew.R` | `build_route_table.R` | Assembles full captain's waypoint table including Bjørnøyrenna |
+| `subindout.R` | `insert_outlier_detours.R` | Inserts detour loops for off-transect (outlier) trawl stations |
+| `zigzagrectxrev.R` | `zigzag_bjornoya.R` | Bjørnøyrenna rectangular-polygon zigzag and trawl positions |
+
+## Coordinate utilities
+
+| Old filename | New filename | Role |
+|---|---|---|
+| `lb2xy.R` | `geo_to_cartesian.R` | Geographic degrees → stereographic Cartesian nautical miles |
+| `xy2lb.R` | `cartesian_to_geo.R` | Cartesian nautical miles → geographic degrees |
+
+All cross-references in `run_survey.qmd`, `survey_details.qmd`,
+`code_description.qmd`, `CLAUDE.md`, `code_fixes_log.qmd`, and
+`code_revisions.qmd` were updated to use the new filenames.
+
+---
+
+# Function renaming (Dec 2026)
+
+Following the file renaming above, all 16 exported function names were updated
+to match their containing file. Only the function definitions and call sites
+were changed; all algorithms, signatures, and return values are identical.
+
+The table below maps every old function name to its replacement.
+
+## Pipeline orchestration
+
+| Old function | New function | File |
+|---|---|---|
+| `enrunelvarfinal()` | `run_pipeline()` | `pipeline.R` |
+| `enruninput()` | `survey_parameters()` | `survey_parameters.R` |
+
+## Egga slope — zigzag design
+
+| Old function | New function | File |
+|---|---|---|
+| `zigzagbatchrevx()` | `zigzag_all_bands()` | `zigzag_all_bands.R` |
+| `zigzagrevnewx()` | `zigzag_one_band()` | `zigzag_one_band.R` |
+| `stratcumnew()` | `assign_substrata()` | `assign_substrata.R` |
+| `substratcsvstore()` | `export_substrata_csv()` | `export_substrata_csv.R` |
+| `acstrat2csv()` | `export_substrata_csv_alt()` | `export_substrata_csv_alt.R` |
+
+## Egga slope — trawl stations
+
+| Old function | New function | File |
+|---|---|---|
+| `Trawlposcreate()` | `sample_trawl_stations()` | `sample_trawl_stations.R` |
+
+## Route optimisation
+
+| Old function | New function | File |
+|---|---|---|
+| `mindist()` | `optimise_route()` | `optimise_route.R` |
+| `indcreate()` | `generate_permutations()` | `permutations.R` |
+| `travsalesor19()` | `simulated_annealing()` | `travelling_salesman.R` |
+
+## Final table assembly
+
+| Old function | New function | File |
+|---|---|---|
+| `data2tablenew()` | `build_route_table()` | `build_route_table.R` |
+| `subindout()` | `insert_outlier_detours()` | `insert_outlier_detours.R` |
+| `zigzagrectxrev()` | `zigzag_bjornoya()` | `zigzag_bjornoya.R` |
+
+## Coordinate utilities
+
+| Old function | New function | File |
+|---|---|---|
+| `lb2xy()` | `geo_to_cartesian()` | `geo_to_cartesian.R` |
+| `xy2lb()` | `cartesian_to_geo()` | `cartesian_to_geo.R` |
+
+All call sites in `R/`, `run_survey.qmd`, `survey_details.qmd`,
+`code_description.qmd`, and `CLAUDE.md` were updated. Old function names
+are preserved in the earlier sections of this document as historical context.

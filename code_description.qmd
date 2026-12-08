@@ -37,7 +37,7 @@ Rscript -e "quarto::quarto_render('run_survey.qmd')"
 ```
 
 `run_survey.qmd` sources all R functions in dependency order and then calls
-`enrunelvarfinal(newmode = 0)`. Set `newmode = 1` to adjust parameters
+`run_pipeline(newmode = 0)`. Set `newmode = 1` to adjust parameters
 interactively at the R console.
 
 ## Repository structure
@@ -52,27 +52,27 @@ docs/       Documentation
 ## Execution order
 
 Scripts are sourced by `run_survey.qmd` and called
-inside `enrunelvarfinal()`. The table below lists every script in the order it
+inside `run_pipeline()`. The table below lists every script in the order it
 is first called during a single pipeline run.
 
 | Step | Script | Called by | Purpose |
 |-----:|--------|-----------|---------|
-| 1 | `enruninput.R` | `enrunelvarfinal` | Read or accept default survey parameters; write 8 `.RData` files to `output/` |
-| 2 | `Trawlposcreate.R` | `enrunelvarfinal` | Random trawl station draw from `eggadata.RData`; write `xytrawl.RData`, `lbdsind.RData` |
-| 3 | `zigzagbatchrevx.R` | `enrunelvarfinal` | Loop over 4 latitude bands and call `zigzagrevnewx` for each |
-| 3a | `zigzagrevnewx.R` | `zigzagbatchrevx` | Generate acoustic zigzag for one latitude band (random phase, contour snapping, substratum polygons) |
-| 3b | `lb2xy.R` | `zigzagrevnewx` | Convert geographic degrees → Cartesian nautical miles (used throughout) |
-| 3c | `xy2lb.R` | `zigzagrevnewx` | Convert Cartesian nautical miles → geographic degrees (used throughout) |
-| 4 | `substratcsvstore.R` | `enrunelvarfinal` | Write per-zone acoustic substratum boundary CSVs to `output/` |
-| 5 | `stratcumnew.R` | `enrunelvarfinal` | Assemble strata + trawl positions; assign trawl stations to substratum polygons via `inpolygon` |
-| 6 | `mindist.R` | `enrunelvarfinal` | Find shortest sailing order through all waypoints |
-| 6a | `indcreate.R` | `mindist` | Exhaustive shortest-route search (used when substratum count < 11) |
-| 6b | `travsalex.R` | `mindist` | Simulated-annealing route optimisation (used when substratum count ≥ 11) |
-| 7 | `data2tablenew.R` | `enrunelvarfinal` | Build captain-friendly waypoint table; include Bjørnøyrenna |
-| 7a | `subindout.R` | `data2tablenew` | Detect and re-route outlier detours |
-| 7b | `zigzagrectxrev.R` | `data2tablenew` | Generate Bjørnøyrenna rectangular zigzag |
+| 1 | `survey_parameters.R` | `run_pipeline` | Read or accept default survey parameters; write 8 `.RData` files to `output/` |
+| 2 | `sample_trawl_stations.R` | `run_pipeline` | Random trawl station draw from `eggadata.RData`; write `xytrawl.RData`, `lbdsind.RData` |
+| 3 | `zigzag_all_bands.R` | `run_pipeline` | Loop over 4 latitude bands and call `zigzag_one_band` for each |
+| 3a | `zigzag_one_band.R` | `zigzag_all_bands` | Generate acoustic zigzag for one latitude band (random phase, contour snapping, substratum polygons) |
+| 3b | `geo_to_cartesian.R` | `zigzag_one_band` | Convert geographic degrees → Cartesian nautical miles (used throughout) |
+| 3c | `cartesian_to_geo.R` | `zigzag_one_band` | Convert Cartesian nautical miles → geographic degrees (used throughout) |
+| 4 | `export_substrata_csv.R` | `run_pipeline` | Write per-zone acoustic substratum boundary CSVs to `output/` |
+| 5 | `assign_substrata.R` | `run_pipeline` | Assemble strata + trawl positions; assign trawl stations to substratum polygons via `inpolygon` |
+| 6 | `optimise_route.R` | `run_pipeline` | Find shortest sailing order through all waypoints |
+| 6a | `permutations.R` | `optimise_route` | Exhaustive shortest-route search (used when substratum count < 11) |
+| 6b | `travelling_salesman.R` | `optimise_route` | Simulated-annealing route optimisation (used when substratum count ≥ 11) |
+| 7 | `build_route_table.R` | `run_pipeline` | Build captain-friendly waypoint table; include Bjørnøyrenna |
+| 7a | `insert_outlier_detours.R` | `build_route_table` | Detect and re-route outlier detours |
+| 7b | `zigzag_bjornoya.R` | `build_route_table` | Generate Bjørnøyrenna rectangular zigzag |
 
-`acstrat2csv.R` is a standalone utility not called by `enrunelvarfinal`; it
+`export_substrata_csv_alt.R` is a standalone utility not called by `run_pipeline`; it
 re-exports substratum boundaries in an alternative CSV format from
 `zigzagout.RData`.
 
@@ -80,39 +80,39 @@ re-exports substratum boundaries in an alternative CSV format from
 
 | Script | Lines |
 |--------|------:|
-| `zigzagrevnewx.R` | 1257 |
-| `enrunelvarfinal.R` | 365 |
-| `stratcumnew.R` | 83 |
-| `mindist.R` | 93 |
-| `data2tablenew.R` | 276 |
-| `zigzagrectxrev.R` | 234 |
-| `zigzagbatchrevx.R` | 204 |
-| `subindout.R` | 212 |
-| `travsalex.R` | 209 |
-| `enruninput.R` | 128 |
-| `substratcsvstore.R` | 30 |
-| `acstrat2csv.R` | 40 |
-| `Trawlposcreate.R` | 60 |
-| `indcreate.R` | 36 |
-| `xy2lb.R` | 36 |
-| `lb2xy.R` | 30 |
+| `zigzag_one_band.R` | 1257 |
+| `pipeline.R` | 365 |
+| `assign_substrata.R` | 83 |
+| `optimise_route.R` | 93 |
+| `build_route_table.R` | 276 |
+| `zigzag_bjornoya.R` | 234 |
+| `zigzag_all_bands.R` | 204 |
+| `insert_outlier_detours.R` | 212 |
+| `travelling_salesman.R` | 209 |
+| `survey_parameters.R` | 128 |
+| `export_substrata_csv.R` | 30 |
+| `export_substrata_csv_alt.R` | 40 |
+| `sample_trawl_stations.R` | 60 |
+| `permutations.R` | 36 |
+| `cartesian_to_geo.R` | 36 |
+| `geo_to_cartesian.R` | 30 |
 | **Total** | **3293** |
 
 ---
 
 # Coordinate system
 
-**Files:** `R/lb2xy.R`, `R/xy2lb.R`
+**Files:** `R/geo_to_cartesian.R`, `R/cartesian_to_geo.R`
 
 All internal computation is performed in a **stereographic tangent-plane
 projection** centred at longitude 15°E, latitude 75°N. Distances are in
 **nautical miles (nmi)**. The two projection functions are the foundation
 on which all other scripts depend.
 
-## `lb2xy` — geographic to Cartesian
+## `geo_to_cartesian` — geographic to Cartesian
 
 ```r
-lb2xy(londeg, latdeg, lonmdeg, latmdeg)
+geo_to_cartesian(londeg, latdeg, lonmdeg, latmdeg)
 ```
 
 Converts longitude/latitude (decimal degrees) to Cartesian coordinates
@@ -122,13 +122,13 @@ survey area (around 68–80°N) are accurate to within a fraction of a percent.
 
 **Returns:** matrix with columns `(xnm, ynm)`.
 
-## `xy2lb` — Cartesian to geographic
+## `cartesian_to_geo` — Cartesian to geographic
 
 ```r
-xy2lb(x, y, lonmdeg, latmdeg)
+cartesian_to_geo(x, y, lonmdeg, latmdeg)
 ```
 
-The inverse of `lb2xy`. Converts Cartesian coordinates (nmi) back to
+The inverse of `geo_to_cartesian`. Converts Cartesian coordinates (nmi) back to
 longitude/latitude (decimal degrees). Used at the end of the pipeline to
 convert waypoints for the captain's route table.
 
@@ -138,10 +138,10 @@ convert waypoints for the captain's route table.
 
 # Parameter input
 
-**File:** `R/enruninput.R`
+**File:** `R/survey_parameters.R`
 
 ```r
-enruninput(newmode)
+survey_parameters(newmode)
 ```
 
 Collects all survey design parameters, either from built-in defaults
@@ -171,10 +171,10 @@ and depths 400, 500, 700, 1000 and 1500 m. Stratum 16 (68–70.5°N,
 
 # Trawl station selection
 
-**File:** `R/Trawlposcreate.R`
+**File:** `R/sample_trawl_stations.R`
 
 ```r
-Trawlposcreate(ninstrat)
+sample_trawl_stations(ninstrat)
 ```
 
 Draws the Eggakanten trawl stations at random from a pool of 192 candidate
@@ -189,7 +189,7 @@ without replacement.
 2. For each stratum, generate a random ranking of the pool positions via
    `sort(runif(nk), index.return = TRUE)` and take the first
    `ninstrat[j]` entries.
-3. Project the selected positions to Cartesian coordinates with `lb2xy`.
+3. Project the selected positions to Cartesian coordinates with `geo_to_cartesian`.
 
 Any pool position exactly at 70.5°N is nudged to 70.4999°N to avoid
 ambiguous stratum assignment at the boundary between bands 1 and 2.
@@ -206,12 +206,12 @@ ambiguous stratum assignment at the boundary between bands 1 and 2.
 
 # Acoustic zigzag transect design
 
-## Single latitude band: `zigzagrevnewx`
+## Single latitude band: `zigzag_one_band`
 
-**File:** `R/zigzagrevnewx.R`
+**File:** `R/zigzag_one_band.R`
 
 ```r
-zigzagrevnewx(lat1, lat2, dsnm, dypmax, dyext, smode)
+zigzag_one_band(lat1, lat2, dsnm, dypmax, dyext, smode)
 ```
 
 Generates the randomised equal-coverage acoustic zigzag design for one
@@ -249,7 +249,7 @@ pipeline. It contains three inner helper functions described below.
 
 6. **Two complementary zigzags.** Alternating left and right turning
    points are interleaved to form two zigzag transects (`xzl`/`yzl` and
-   `xzr`/`yzr`). One is used if the random left/right draw in `mindist`
+   `xzr`/`yzr`). One is used if the random left/right draw in `optimise_route`
    selects left; the other if it selects right.
 
 7. **Substratum polygons and random points.** For each pair of successive
@@ -280,18 +280,18 @@ substratum boundary polygons `(xacstrat, yacstrat)`, random turning
 points `(xrnd, yrnd)`, substratum waypoint counts `njsub`, and band-edge
 corner coordinates.
 
-## All four bands: `zigzagbatchrevx`
+## All four bands: `zigzag_all_bands`
 
-**File:** `R/zigzagbatchrevx.R`
+**File:** `R/zigzag_all_bands.R`
 
 ```r
-zigzagbatchrevx()
+zigzag_all_bands()
 ```
 
-Calls `zigzagrevnewx()` once for each of the four EggaNord latitude bands
+Calls `zigzag_one_band()` once for each of the four EggaNord latitude bands
 and assembles all results into a single `zigzagout` list. The band
 boundaries and parameters are loaded from `output/*.RData` (written by
-`enruninput`):
+`survey_parameters`):
 
 | Band | lat1 | lat2 | dsnm | dypmax | smode |
 |------|------|------|------|--------|-------|
@@ -309,10 +309,10 @@ example, `xyc68` = reference points on the 700 m curve for band 1,
 
 # Strata assembly
 
-**File:** `R/stratcumnew.R`
+**File:** `R/assign_substrata.R`
 
 ```r
-stratcumnew(zigzagout, xytrawl)
+assign_substrata(zigzagout, xytrawl)
 ```
 
 Combines the zigzag design and the trawl station positions into a
@@ -323,7 +323,7 @@ substratum and records:
 - `xys`, `xyn` — southern and northern boundary points of the substratum
   (earth radians).
 - `xyrnd` — the random acoustic turning point drawn within the
-  substratum by `zigzagrevnewx` (earth radians).
+  substratum by `zigzag_one_band` (earth radians).
 - `xyt` — trawl stations that fall inside the substratum polygon,
   found using `inpolygon()` from the `pracma` package.
 - `xs`, `ys` — substratum polygon vertices.
@@ -342,12 +342,12 @@ The suffix `l` means the zigzag starts on the left (west, 1200 m);
 
 # Route optimisation
 
-## Shortest route: `mindist`
+## Shortest route: `optimise_route`
 
-**File:** `R/mindist.R`
+**File:** `R/optimise_route.R`
 
 ```r
-mindist(strata)
+optimise_route(strata)
 ```
 
 Finds the shortest sailing track through all acoustic turning points and
@@ -360,9 +360,9 @@ Within each acoustic substratum, the optimal visit order for the turning
 points is found by one of two methods depending on the number of waypoints
 $m$ in the substratum:
 
-- **Exhaustive enumeration** (`indcreate`, called when $m < 11$): all
+- **Exhaustive enumeration** (`generate_permutations`, called when $m < 11$): all
   $m!$ permutations of visit order are evaluated and the shortest is chosen.
-- **Simulated annealing** (`travsalesor19`, called when $m \geq 11$):
+- **Simulated annealing** (`simulated_annealing`, called when $m \geq 11$):
   a near-optimal tour is found by SA.
 
 Tromsø is prepended and appended to the full route for travel-time
@@ -372,16 +372,16 @@ estimation, though Tromsø itself is not part of the returned waypoint matrix.
 band label (1–4). The cumulative total sailing time (excluding trawl hauls)
 is printed to the console.
 
-## Exhaustive permutation enumeration: `indcreate`
+## Exhaustive permutation enumeration: `generate_permutations`
 
-**File:** `R/indcreate.R`
+**File:** `R/permutations.R`
 
 ```r
-indcreate(m)
+generate_permutations(m)
 ```
 
 Generates all $m!$ permutations of `1:m` as columns of an $m \times m!$
-integer matrix. Called by `mindist` for substrata with fewer than 11
+integer matrix. Called by `optimise_route` for substrata with fewer than 11
 waypoints. The algorithm builds permutations iteratively: at each step
 the new element is rotated through all positions of each existing
 permutation via modular arithmetic.
@@ -389,16 +389,16 @@ permutation via modular arithmetic.
 Runtime grows factorially: $m = 10$ takes ~0.7 s, $m = 11$ ~13 s — hence
 the threshold at 11.
 
-## Simulated annealing TSP solver: `travsalesor19`
+## Simulated annealing TSP solver: `simulated_annealing`
 
-**File:** `R/travsalex.R`
+**File:** `R/travelling_salesman.R`
 
 ```r
-travsalesor19(n, x, y, tfac, it1, it2, t0)
+simulated_annealing(n, x, y, tfac, it1, it2, t0)
 ```
 
 Finds a near-optimal tour through $n$ points using simulated annealing.
-Called by `mindist` for substrata with 11 or more waypoints.
+Called by `optimise_route` for substrata with 11 or more waypoints.
 
 Two move types are applied at random with equal probability:
 
@@ -424,12 +424,12 @@ by `tfac` (default 2).
 
 # Full route table assembly
 
-## Main table: `data2tablenew`
+## Main table: `build_route_table`
 
-**File:** `R/data2tablenew.R`
+**File:** `R/build_route_table.R`
 
 ```r
-data2tablenew(xyl, vel, tidbj, ntrawlbj, printmode, bottmode, zigzagout)
+build_route_table(xyl, vel, tidbj, ntrawlbj, printmode, bottmode, zigzagout)
 ```
 
 Builds the captain-ready waypoint table for the complete EggaNord survey,
@@ -443,11 +443,11 @@ Stations that do not coincide are **outliers** — they lie off the acoustic
 transects and require a detour.
 
 **Step 2 — Detours for outlier stations.**
-If outliers exist, `subindout()` is called to splice a short out-and-back
+If outliers exist, `insert_outlier_detours()` is called to splice a short out-and-back
 detour into the route for each one.
 
 **Step 3 — Bjørnøyrenna leg.**
-`zigzagrectxrev()` generates the Bear Island Trench zigzag transect and
+`zigzag_bjornoya()` generates the Bear Island Trench zigzag transect and
 trawl positions. The Bjørnøyrenna polygon is pre-rotated by an optimal
 angle so its long axis aligns with the u-axis (east–west), simplifying
 the transect spacing computation. The resulting positions are computed at
@@ -488,12 +488,12 @@ points; it records the bottom depth (m) at each trawl station.
 | 9 | 11 | 24.90 | 68 | 29.60 | 605 | bottom trawl (inlier) |
 | 10 | 11 | 51.70 | 68 | 38.10 | 848 | bottom trawl (inlier) |
 
-## Outlier detour insertion: `subindout`
+## Outlier detour insertion: `insert_outlier_detours`
 
-**File:** `R/subindout.R`
+**File:** `R/insert_outlier_detours.R`
 
 ```r
-subindout(xyl, xtrawl, ytrawl, xtrawlout, ytrawlout, dtrawlout,
+insert_outlier_detours(xyl, xtrawl, ytrawl, xtrawlout, ytrawlout, dtrawlout,
           tabdata, q, xtromso, ytromso, zigzagout)
 ```
 
@@ -515,12 +515,12 @@ order-consistent, then `xyl` is rebuilt with the detour waypoints
 The function also re-indexes the random acoustic turning points and
 in-track trawl stations to their new positions in the updated `xyl`.
 
-## Bjørnøyrenna zigzag: `zigzagrectxrev`
+## Bjørnøyrenna zigzag: `zigzag_bjornoya`
 
-**File:** `R/zigzagrectxrev.R`
+**File:** `R/zigzag_bjornoya.R`
 
 ```r
-zigzagrectxrev(xpoly, ypoly, upoly, vpoly, urect, vrect,
+zigzag_bjornoya(xpoly, ypoly, upoly, vpoly, urect, vrect,
                x0, y0, tet, vel, tid, ifig, ntrawl, bottmode, retur)
 ```
 
@@ -552,12 +552,12 @@ Bottom trawl positions are placed by one of two modes:
 
 # CSV export
 
-## Per-band acoustic substratum CSVs: `substratcsvstore`
+## Per-band acoustic substratum CSVs: `export_substrata_csv`
 
-**File:** `R/substratcsvstore.R`
+**File:** `R/export_substrata_csv.R`
 
 ```r
-substratcsvstore(zigzagout)
+export_substrata_csv(zigzagout)
 ```
 
 Writes per-latitude-band substratum boundary coordinates to CSV for use
@@ -568,12 +568,12 @@ holds decimal-degree coordinates. NA rows (empty substrata) are dropped.
 `output/lonlat735.csv`, `output/lonlat76.csv`. Each file has columns:
 lon (°), lat (°), substratum index.
 
-## Acoustic substratum boundary export: `acstrat2csv`
+## Acoustic substratum boundary export: `export_substrata_csv_alt`
 
-**File:** `R/acstrat2csv.R`
+**File:** `R/export_substrata_csv_alt.R`
 
 ```r
-acstrat2csv()
+export_substrata_csv_alt()
 ```
 
 Reads `output/zigzagout.RData` and writes substratum boundary coordinates
@@ -581,17 +581,17 @@ grouped by latitude band to `output/xy68.csv`, `output/xy705.csv`,
 `output/xy735.csv`, `output/xy76.csv`. Empty substrata (NaN rows) are
 replaced with −1 as a sentinel value so downstream tools can filter them.
 
-This function provides an alternative CSV format to `substratcsvstore`,
+This function provides an alternative CSV format to `export_substrata_csv`,
 retaining the substratum index as the third column.
 
 ---
 
-# Top-level pipeline: `enrunelvarfinal`
+# Top-level pipeline: `run_pipeline`
 
-**File:** `R/enrunelvarfinal.R`
+**File:** `R/pipeline.R`
 
 ```r
-enrunelvarfinal(newmode)
+run_pipeline(newmode)
 ```
 
 The master function that orchestrates the complete pipeline. It calls all
@@ -600,30 +600,30 @@ other functions in the correct order and writes the final output files.
 ## Pipeline sequence
 
 ```
-enruninput(newmode)
+survey_parameters(newmode)
   └─ saves: ninstrat, dsnm, dypmax, smode, vel, dyext, ntrawlbj, tidbjrenna
 
-Trawlposcreate(ninstrat)
+sample_trawl_stations(ninstrat)
   └─ saves: xytrawl.RData, lbdsind.RData
 
-zigzagbatchrevx()
-  └─ calls: zigzagrevnewx() × 4 (one per lat band)
+zigzag_all_bands()
+  └─ calls: zigzag_one_band() × 4 (one per lat band)
   └─ returns: zigzagout
 
-substratcsvstore(zigzagout)
+export_substrata_csv(zigzagout)
   └─ writes: lonlat68/705/735/76.csv
 
-stratcumnew(zigzagout, xytrawl)
+assign_substrata(zigzagout, xytrawl)
   └─ returns: strata (8 per-band/direction sublists)
 
-mindist(strata)
-  └─ calls: indcreate() for m < 11, travsalesor19() for m ≥ 11
+optimise_route(strata)
+  └─ calls: generate_permutations() for m < 11, simulated_annealing() for m ≥ 11
   └─ saves:  lr.csv (random left/right draw)
   └─ returns: xyl (n×3 waypoint matrix)
 
-data2tablenew(xyl, vel, tidbjrenna, ntrawlbj, printmode, bottmode, zigzagout)
-  └─ calls: subindout() for outlier detours
-  └─ calls: zigzagrectxrev() for Bjørnøyrenna
+build_route_table(xyl, vel, tidbjrenna, ntrawlbj, printmode, bottmode, zigzagout)
+  └─ calls: insert_outlier_detours() for outlier detours
+  └─ calls: zigzag_bjornoya() for Bjørnøyrenna
   └─ returns: tabdatax (full route table)
 
 [assign trtype codes 0–4, snap trawl positions]
@@ -710,15 +710,15 @@ renv::snapshot()
 
 The pipeline scripts can be divided into two categories:
 
-- **Orchestration scripts** — `enruninput.R` and `enrunelvarfinal.R` — collect
+- **Orchestration scripts** — `survey_parameters.R` and `pipeline.R` — collect
   parameters, call pipeline functions in order, and write output files.
 - **Numerical and geometric core** — all remaining scripts
-  (`zigzagrevnewx.R`, `travsalex.R`, `indcreate.R`, `stratcumnew.R`,
-  `subindout.R`, `zigzagrectxrev.R`, and others) — implement the survey geometry, equal-coverage zigzag design, and route optimisation. 
+  (`zigzag_one_band.R`, `travelling_salesman.R`, `permutations.R`, `assign_substrata.R`,
+  `insert_outlier_detours.R`, `zigzag_bjornoya.R`, and others) — implement the survey geometry, equal-coverage zigzag design, and route optimisation. 
   The scripts implement matrix algebra, numerical loops, matrix permutations, rotational coordinate algebra and pure mathematical functions. 
 
 The numerical core is intentionally kept in base R. The matrix formulation is the natural representation for 2D coordinate data flowing through geometric algorithms — it's not a legacy constraint, it's the right tool for the job.
-Refactoring to pass data frames instead of matrices would provide no algorithmic gain. The simulated annealing solver in travsalex.R mutates tour index vectors in a tight inner loop, wrapping those in a data frame and pulling them back out for every iteration would make the code longer and slower without improving readability.
+Refactoring to pass data frames instead of matrices would provide no algorithmic gain. The simulated annealing solver in travelling_salesman.R mutates tour index vectors in a tight inner loop, wrapping those in a data frame and pulling them back out for every iteration would make the code longer and slower without improving readability.
 
 The final outputs are already data frames — rutetabell and sonetider are assembled as data.frame() objects before being written to CSV. That's the right boundary: data frames for tabular outputs that humans read; matrices and vectors for coordinate arithmetic that the geometry needs.
 
@@ -726,7 +726,7 @@ The final outputs are already data frames — rutetabell and sonetider are assem
 ## Matrix indexing throughout the geometric code
 
 Coordinate arithmetic throughout the pipeline uses base R matrices with
-column access by position: `xyl[,1]`, `lbdsind[,2]`, `xy2lb(...)[,1]`,
+column access by position: `xyl[,1]`, `lbdsind[,2]`, `cartesian_to_geo(...)[,1]`,
 and so on. The `[,j]` operator on a matrix returns a plain numeric vector,
 which can be used directly in arithmetic like
 `sqrt((xyl[,1] - x)^2 + (xyl[,2] - y)^2)`.
@@ -734,14 +734,14 @@ which can be used directly in arithmetic like
 A `tibble` returned from the same expression would give a one-column data
 frame, not a vector. Every subsequent arithmetic operation would then
 require an explicit `pull()` or `[[` to recover the vector, adding noise
-without benefit. Because `lb2xy()` and `xy2lb()` return matrices and are
+without benefit. Because `geo_to_cartesian()` and `cartesian_to_geo()` return matrices and are
 called dozens of times across the pipeline, switching data structures would
 require changes in many places simultaneously with no improvement to correctness or
 readability.
 
 ## Sequential, index-dependent loops
 
-The simulated annealing solver (`travsalesor19`) and the substratum
+The simulated annealing solver (`simulated_annealing`) and the substratum
 boundary builder (`subxsys`) update intermediate arrays in tight loops
 where each iteration depends on the result of the previous one. These
 cannot be vectorised with `purrr::map()` or `dplyr::mutate()` without
@@ -777,7 +777,7 @@ computing environments.
 
 ## What was done for the orchestration scripts
 
-`enruninput.R` and `enrunelvarfinal.R` were updated to be readable for
+`survey_parameters.R` and `pipeline.R` were updated to be readable for
 non-mathematicians without introducing tidyverse. Changes included:
 translating all Norwegian text to English, replacing opaque `print(c(...))`
 calls with labelled `cat(sprintf(...))` output, improving interactive

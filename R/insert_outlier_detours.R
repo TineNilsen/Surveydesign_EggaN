@@ -1,4 +1,4 @@
-subindout <- function(xyl,xtrawl,ytrawl,xtrawlout,ytrawlout,dtrawlout,tabdata,q,xtromso,ytromso,zigzagout){
+insert_outlier_detours <- function(xyl,xtrawl,ytrawl,xtrawlout,ytrawlout,dtrawlout,tabdata,q,xtromso,ytromso,zigzagout){
 # Inserts detours to "outlier" trawl stations into the main sailing route.
 # Outlier stations are those that lie away from the acoustic transects and must
 # be visited via a short side-trip. For each outlier the function finds the
@@ -14,7 +14,7 @@ subindout <- function(xyl,xtrawl,ytrawl,xtrawlout,ytrawlout,dtrawlout,tabdata,q,
 #   tabdata     : list; current route table (lon, lat, dyp, trawlstring, xyl, etc.)
 #   q           : matrix; random acoustic turning points (xyrnd across all bands)
 #   xtromso, ytromso : scalars; Tromsø port coordinates (nmi)
-#   zigzagout   : list from zigzagbatchrevx()
+#   zigzagout   : list from zigzag_all_bands()
 #
 # OUTPUT (list)
 #   indcross     : insertion indices into xyl (one per outlier)
@@ -144,7 +144,7 @@ xyl <- rbind(xyl, xylold[[n0+1]]$xyl)
 dyp <- c(dyp, dold[[n0+1]]$d)
 str <- c(str, sold[[n0+1]]$s)
 
-lonlat<- xy2lb(xyl[,1],xyl[,2],lonm,latm)
+lonlat<- cartesian_to_geo(xyl[,1],xyl[,2],lonm,latm)
 l<-lonlat[,1]
 b<-lonlat[,2]
 ldeg <- floor(l)

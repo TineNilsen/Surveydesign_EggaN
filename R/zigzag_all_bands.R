@@ -1,7 +1,7 @@
-zigzagbatchrevx<- function(){
+zigzag_all_bands<- function(){
 # Generates acoustic zigzag transects for all four EggaNord latitude bands by
-# calling zigzagrevnewx() once per band. Parameters are loaded from output/
-# (written earlier by enruninput).
+# calling zigzag_one_band() once per band. Parameters are loaded from output/
+# (written earlier by survey_parameters).
 #
 # Latitude bands (each extended slightly beyond its nominal range to produce
 # clean entry/exit transects at band boundaries):
@@ -45,7 +45,7 @@ smode76 <- smode[4]
 
 lat1 <- 68
 lat2 <- 70.5
-output <- zigzagrevnewx(lat1,lat2,dsnm68,dypmax68,dyext,smode68)
+output <- zigzag_one_band(lat1,lat2,dsnm68,dypmax68,dyext,smode68)
 
 xc68<-output$xc
 yc68<-output$yc
@@ -69,7 +69,7 @@ njsub68 <- output$njsub
 
 lat1 <- 70.5
 lat2 <- 73.5
-output <- zigzagrevnewx(lat1,lat2,dsnm705,dypmax705,dyext,smode705)
+output <- zigzag_one_band(lat1,lat2,dsnm705,dypmax705,dyext,smode705)
 
 xc705<-output$xc
 yc705<-output$yc
@@ -93,7 +93,7 @@ njsub705 <- output$njsub
 
 lat1 <- 73.5
 lat2 <- 76
-output <- zigzagrevnewx(lat1,lat2,dsnm735,dypmax735,dyext,smode735)
+output <- zigzag_one_band(lat1,lat2,dsnm735,dypmax735,dyext,smode735)
 
 xc735<-output$xc
 yc735<-output$yc
@@ -117,7 +117,7 @@ njsub735 <- output$njsub
 
 lat1 <- 76
 lat2 <- 80
-output <- zigzagrevnewx(lat1,lat2,dsnm76,dypmax76,dyext,smode76)
+output <- zigzag_one_band(lat1,lat2,dsnm76,dypmax76,dyext,smode76)
 
 xc76<-output$xc
 yc76<-output$yc

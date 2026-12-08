@@ -1,7 +1,7 @@
-lb2xy <- function(londeg, latdeg, lonmdeg, latmdeg){
+geo_to_cartesian <- function(londeg, latdeg, lonmdeg, latmdeg){
 # Stereographic projection: geographic coordinates -> Cartesian nautical miles.
 # The tangent plane touches the globe at (lonmdeg, latmdeg).
-# All survey computation is done in this (x,y) system; convert back with xy2lb().
+# All survey computation is done in this (x,y) system; convert back with cartesian_to_geo().
 #
 # INPUT
 #   londeg, latdeg  : longitude and latitude in decimal degrees (vectors)

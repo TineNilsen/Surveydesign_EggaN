@@ -1,4 +1,4 @@
-zigzagrectxrev<-function(xpoly,ypoly,upoly,vpoly,urect,vrect,x0,y0,tet,vel,tid,ifig,ntrawl,bottmode,retur){
+zigzag_bjornoya<-function(xpoly,ypoly,upoly,vpoly,urect,vrect,x0,y0,tet,vel,tid,ifig,ntrawl,bottmode,retur){
 # Generates a random equal-coverage zigzag transect and bottom trawl positions
 # inside the Bjørnøyrenna survey polygon. The polygon is pre-rotated by angle
 # tet so its long axis aligns with the u-axis; all zigzag geometry is computed
@@ -216,7 +216,7 @@ if (ifig > 0){
 
 # tidz = accumulated acoustic travel time
 tidac <- sum(sqrt(diff(xzb)^2+diff(yzb)^2))/vel
-LB <- xy2lb(xzb*f,yzb*f,lonm,latm)
+LB <- cartesian_to_geo(xzb*f,yzb*f,lonm,latm)
 L <- LB[,1]
 B <- LB[,2]
 ind <- rep(1,length(L))

@@ -1,4 +1,4 @@
-acstrat2csv <- function(){
+export_substrata_csv_alt <- function(){
 # Reads zigzagout.RData and writes per-latitude-band acoustic substratum
 # boundary coordinates to CSV for external use (e.g. plotting, GIS).
 # Column 2 of each xacstrat/yacstrat matrix holds decimal degrees (lon/lat).

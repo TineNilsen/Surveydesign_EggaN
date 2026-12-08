@@ -1,4 +1,4 @@
-enrunelvarfinal <- function(newmode){
+run_pipeline <- function(newmode){
 # Top-level pipeline function: generates a full randomised EggaNord survey
 # route starting and ending in Tromsø. The survey covers the latitudinal region between 68°N - 80°N along the Egga slope (Eggakanten), 
 # then Bjørnøyrenna before returning to Tromsø. The survey combines acoustic zigzag transects and bottom trawl
@@ -6,24 +6,24 @@ enrunelvarfinal <- function(newmode){
 #
 # INPUT
 #   newmode : 0 = use default parameters; 1 = interactive readline override
-#             (see enruninput). The !interactive() guard in enruninput ensures
+#             (see survey_parameters). The !interactive() guard in survey_parameters ensures
 #             newmode=1 is ignored during non-interactive Quarto renders.
 #
 # OUTPUT (returned as list; most fields also written to output/)
 #   x, y       : full route coordinates (nmi), Tromsø prepended and appended
-#   tabdatax   : complete waypoint table from data2tablenew
+#   tabdatax   : complete waypoint table from build_route_table
 #   trtype     : integer vector; point type for each waypoint
 #                  0=Tromsø, 1=acoustic turning point, 2=inlier trawl Egga,
 #                  3=outlier trawl Egga, 4=trawl Bjørnøyrenna
 #   j0–j4      : index vectors for each trtype class
 #   xytrawl, xydtrawl, lbdsind : Egga trawl station data
 #   xtr, ytr, dtr : final route coordinates with snapped trawl positions (nmi)
-#   zigzagout  : full zigzag result list from zigzagbatchrevx()
+#   zigzagout  : full zigzag result list from zigzag_all_bands()
 
 library('pracma')
 
 bottmode <- 1               # 1=fixed trawl count, 2=equal coverage (Bjørnøyrenna)
-inputout <- enruninput(newmode)
+inputout <- survey_parameters(newmode)
 load(here::here('output','ninstrat.RData'))   # trawl haul count per Egga stratum
 load(here::here('output','dsnm.RData'))       # acoustic substratum spacing (nmi) per band
 load(here::here('output','dypmax.RData'))     # western depth limit (m) per band
@@ -57,7 +57,7 @@ ytromso<-xylonlattromso$ytromso
 lontromso<-xylonlattromso$lontromso
 lattromso<-xylonlattromso$lattromso
 
-output1<-Trawlposcreate(ninstrat) # Egga trawl stations only (Bjørnøyrenna handled separately)
+output1<-sample_trawl_stations(ninstrat) # Egga trawl stations only (Bjørnøyrenna handled separately)
 xytrawl<-output1$xytrawl        # ntrawl × 2 matrix: x (col 1), y (col 2) in nmi
 xydtrawl <- output1$xydtrawl    # ntrawl × 3 matrix: x, y (nmi), depth (m)
 lbdsind<-output1$lbdsind        # ntrawl × 5 matrix: lon, lat, depth, stratum index, Egga pool index
@@ -76,11 +76,11 @@ cat(sprintf("[CHECK 2] Trawl draw OK — %d stations, lat %.1f–%.1f°N, lon %.
             nrow(xytrawl), min(lbdsind[,2]), max(lbdsind[,2]),
             min(lbdsind[,1]), max(lbdsind[,1])))
 
-zigzagout<-zigzagbatchrevx()    # see zigzagbatchrevx.R
-substratcsvstore(zigzagout)
-strata <-stratcumnew(zigzagout,xytrawl) # see stratcumnew.R
+zigzagout<-zigzag_all_bands()    # see zigzag_all_bands.R
+export_substrata_csv(zigzagout)
+strata <-assign_substrata(zigzagout,xytrawl) # see assign_substrata.R
 
-xyl<-mindist(strata)  # chronological waypoints (x,y nmi, band 1–4), Egga only
+xyl<-optimise_route(strata)  # chronological waypoints (x,y nmi, band 1–4), Egga only
 
 # --- CHECK 3: route optimisation ---
 stopifnot(
@@ -93,8 +93,8 @@ stopifnot(
 cat(sprintf("[CHECK 3] Route OK — %d waypoints, bands %s present\n",
             nrow(xyl), paste(sort(unique(xyl[,3])), collapse=",")))
 
-# data2tablenew adds Bjørnøyrenna and builds the full captain-ready route table
-output3 <- data2tablenew(xyl, vel, tidbjrenna, ntrawlbj, bottmode, zigzagout)
+# build_route_table adds Bjørnøyrenna and builds the full captain-ready route table
+output3 <- build_route_table(xyl, vel, tidbjrenna, ntrawlbj, bottmode, zigzagout)
 tabdatax<-output3$tabdatax
 
 # --- CHECK 4: full route table ---
@@ -134,7 +134,7 @@ plot(x,y,col="black",xlab = "x", ylab = "y",pch=16, cex=1, main=("Full turning p
 lines(x,y,col="black")
 points(xtrawlout,ytrawlout,col="red",pch=16,cex=1)
 
-tx <- tabdatax              # output list from data2tablenew
+tx <- tabdatax              # output list from build_route_table
 lon <- tx$lon               # chronological longitude for full route
 lat <- tx$lat
 x <- tx$xyl
@@ -158,7 +158,7 @@ ybj <- tx$ybott
 #   3=outlier trawl Egga, 4=trawl Bjørnøyrenna
 f <- 6400/1.852
 ntr <- length(lon)
-xytr <- lb2xy(lon,lat,lonm,latm)
+xytr <- geo_to_cartesian(lon,lat,lonm,latm)
 xtr <- xytr[,1]
 ytr <- xytr[,2]
 dtr <- rep(0,ntr)
@@ -203,8 +203,8 @@ dtr[jtrin] = dtrawlin
 
 # Re-project Bjørnøyrenna trawl positions from local tangent (lat=70) to survey
 # tangent (lat=75) so they can be compared with xtr/ytr.
-lb <- xy2lb(xbj*f,ybj*f,lonm,70)
-xybj75 <- lb2xy(lb[,1],lb[,2],lonm,latm)
+lb <- cartesian_to_geo(xbj*f,ybj*f,lonm,70)
+xybj75 <- geo_to_cartesian(lb[,1],lb[,2],lonm,latm)
 xbj75 <- xybj75[,1]
 ybj75 <- xybj75[,2]
 nbj75 <- length(xbj75)
@@ -248,7 +248,7 @@ points(xtr[j2],ytr[j2],pch=16,col = 'red')
 points(xtr[j3],ytr[j3],pch=16,col = 'blue')
 points(xtr[j4],ytr[j4],pch=16,col = 'magenta')
 
-lbtr <- xy2lb(xtr,ytr,lonm,latm)
+lbtr <- cartesian_to_geo(xtr,ytr,lonm,latm)
 ltr <- lbtr[,1]                   # longitude (°E) for full round-trip route
 btr <- lbtr[,2]                   # latitude (°N); point types in trtype vector above
 
@@ -298,7 +298,7 @@ ntr <- length(ltr)
 jtr <- union(j2,union(j3,j4))       # all trawl station indices (Egga + Bjørnøyrenna)
 trawl <- rep(0,ntr)
 trawl[jtr] <- 1
-xy <- lb2xy(ltr,btr,lonm,latm)
+xy <- geo_to_cartesian(ltr,btr,lonm,latm)
 x <- xy[,1]
 y <- xy[,2]
 dist <- sqrt(diff(x)^2+diff(y)^2)

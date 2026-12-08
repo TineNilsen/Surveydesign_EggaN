@@ -1,7 +1,7 @@
-indcreate <- function(m){
+generate_permutations <- function(m){
 # Generates all m! permutations of 1:m as columns of an m x m! matrix.
-# Used by mindist() to exhaustively find the shortest route through m points
-# when m is small (m < 11). Above that threshold travsalesor19() is used instead.
+# Used by optimise_route() to exhaustively find the shortest route through m points
+# when m is small (m < 11). Above that threshold simulated_annealing() is used instead.
 # Runtime grows factorially: m=10 ~0.7s, m=11 ~13s.
 #
 # INPUT

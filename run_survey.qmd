@@ -65,7 +65,7 @@ Set `newmode = 0` for default parameters, or `newmode = 1` for interactive promp
 
 dir.create(here("output"), showWarnings = FALSE)
 set.seed(1)
-result <- enrunelvarfinal(newmode = 0)
+result <- run_pipeline(newmode = 0)
 ```
 
 ## Output files

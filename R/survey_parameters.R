@@ -1,4 +1,4 @@
-enruninput <- function(newmode){
+survey_parameters <- function(newmode){
 # Collects survey design parameters, either interactively (newmode=1) or from
 # built-in defaults (newmode=0). Called once at the start of the pipeline;
 # saves 8 RData files to output/ for use by downstream functions.

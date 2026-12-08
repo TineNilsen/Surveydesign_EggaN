@@ -1,7 +1,7 @@
 
 # Simulated annealing solver for the Travelling Salesman Problem (TSP).
-# Used by mindist() when a substratum contains >= 11 waypoints (exhaustive
-# enumeration via indcreate() becomes too slow above that threshold).
+# Used by optimise_route() when a substratum contains >= 11 waypoints (exhaustive
+# enumeration via generate_permutations() becomes too slow above that threshold).
 #
 # Two move types are applied at random with equal probability:
 #   reverse   : reverse the order of a randomly chosen sub-sequence (2-opt)
@@ -130,9 +130,9 @@ list(indnew = indnew)
 # MAIN: simulated annealing TSP solver
 # ---------------------------------------------------------------------------
 
-travsalesor19 <- function(n, x, y, tfac, it1, it2, t0){
+simulated_annealing <- function(n, x, y, tfac, it1, it2, t0){
 # Finds a short (near-optimal) tour through n points using simulated annealing.
-# Called by mindist() for substrata with >= 11 waypoints.
+# Called by optimise_route() for substrata with >= 11 waypoints.
 #
 # INPUT
 #   n           : number of points

@@ -1,9 +1,9 @@
-data2tablenew <- function(xyl,vel,tidbj,ntrawlbj,bottmode,zigzagout){
+build_route_table <- function(xyl,vel,tidbj,ntrawlbj,bottmode,zigzagout){
 # Builds the captain-friendly waypoint table for the full EggaNord survey,
 # including Tromsø departure/arrival and the Bjørnøyrenna leg. The function:
 #   1. Classifies Egga trawl stations as inliers (on acoustic transects) or
-#      outliers (off transects). Outliers get side-trip detours via subindout().
-#   2. Generates the Bjørnøyrenna zigzag + trawl positions via zigzagrectxrev().
+#      outliers (off transects). Outliers get side-trip detours via insert_outlier_detours().
+#   2. Generates the Bjørnøyrenna zigzag + trawl positions via zigzag_bjornoya().
 #   3. Assembles the full chronological route with lon/lat, depth, and
 #      point-type strings ("turning point", "bottom trawl", "random point").
 #
@@ -12,8 +12,8 @@ data2tablenew <- function(xyl,vel,tidbj,ntrawlbj,bottmode,zigzagout){
 #   vel       : ship speed (knots)
 #   tidbj     : available acoustic survey time in Bjørnøyrenna (hours)
 #   ntrawlbj  : number of bottom trawl hauls in Bjørnøyrenna
-#   bottmode  : 1 = fixed trawl count; 2 = equal coverage (passed to zigzagrectxrev)
-#   zigzagout : list from zigzagbatchrevx()
+#   bottmode  : 1 = fixed trawl count; 2 = equal coverage (passed to zigzag_bjornoya)
+#   zigzagout : list from zigzag_all_bands()
 #
 # OUTPUT (list)
 #   tabdata  : initial route table (without detours)
@@ -91,7 +91,7 @@ trawlstring[indtr] <- str[2]
 
 trawlstring <- c('Tromso',trawlstring,'Tromso')
 
-lonlat <- xy2lb(xyl[,1],xyl[,2],lonm,latm)
+lonlat <- cartesian_to_geo(xyl[,1],xyl[,2],lonm,latm)
 lon<-lonlat[,1]
 lat<-lonlat[,2]
 lon <- c(lontromso, lon, lontromso)
@@ -145,7 +145,7 @@ tabdata$indrnd <- indrnd
 tabdatax <- tabdata
 
 if (length(jout) > 0){
-  output<-subindout(xyl,xtrawl,ytrawl,xtrawlout,ytrawlout,dtrawlout,tabdata,q,xtromso,ytromso,zigzagout)
+  output<-insert_outlier_detours(xyl,xtrawl,ytrawl,xtrawlout,ytrawlout,dtrawlout,tabdata,q,xtromso,ytromso,zigzagout)
   indout=output$indcross
   indoutmode=output$indcrossmode
   xcross=output$xcross
@@ -194,7 +194,7 @@ y0bj <- bjrennainput$y0
 tet <- bjrennainput$tet
 ifig <- 12
 
-output<-zigzagrectxrev(xpoly,ypoly,upoly,vpoly,urect,vrect,x0bj,y0bj,tet,vel,tidbj,ifig,ntrawlbj,bottmode,0)
+output<-zigzag_bjornoya(xpoly,ypoly,upoly,vpoly,urect,vrect,x0bj,y0bj,tet,vel,tidbj,ifig,ntrawlbj,bottmode,0)
 saveRDS(output, file = here::here('output', 'bjrenna_zigzag.RData'))
 xbott<-output$xbott
 ybott<-output$ybott
@@ -214,12 +214,12 @@ bjstring[indbj==2]<-str2
 
 # Bjørnøyrenna coords are computed at the local tangent point (lon=15, lat=70).
 # Re-project to the survey-wide tangent point (lon=15, lat=75) for consistency.
-lonlat <- xy2lb(xzb*f,yzb*f,15,70)
+lonlat <- cartesian_to_geo(xzb*f,yzb*f,15,70)
 
 lonzb<-lonlat[,1]
 latzb<-lonlat[,2]
 
-xy<- lb2xy(lonzb,latzb,15,75)
+xy<- geo_to_cartesian(lonzb,latzb,15,75)
 xzb75<-xy[,1]
 yzb75<-xy[,2]
 

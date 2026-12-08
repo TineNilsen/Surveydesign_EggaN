@@ -1,15 +1,15 @@
-mindist <- function(strata){
+optimise_route <- function(strata){
 # Finds the shortest sailing track through all acoustic turning points and
 # trawl stations across the four EggaNord latitude bands.
 #
 # For each band a random binary draw (lr[i] > 0.5) selects whether the zigzag
 # starts on the left (west) or right (east) side. Within each acoustic
 # substratum, the optimal visit order for the turning points is found by:
-#   - exhaustive enumeration (indcreate) when m < 11 waypoints
-#   - simulated annealing (travsalesor19) when m >= 11 waypoints
+#   - exhaustive enumeration (generate_permutations) when m < 11 waypoints
+#   - simulated annealing (simulated_annealing) when m >= 11 waypoints
 #
 # INPUT
-#   strata : list from stratcumnew(); contains strat68l/r, strat705l/r, etc.
+#   strata : list from assign_substrata(); contains strat68l/r, strat705l/r, etc.
 #
 # OUTPUT
 #   xyl : n×3 matrix; columns x (nmi), y (nmi), band label (1–4).
@@ -30,7 +30,7 @@ fac <- 6400/1.852
 
 # Helper: appends one latitude band's waypoints to xyl.
 # Selects left or right zigzag direction via lr_val, then loops over substrata.
-# Closes over mth, fac, tfac, it1, it2, t0 from the enclosing mindist scope.
+# Closes over mth, fac, tfac, it1, it2, t0 from the enclosing optimise_route scope.
 process_band <- function(strat_l, strat_r, lr_val, label, xyl) {
   s <- strat_l
   if (lr_val > .5) s <- strat_r
@@ -44,7 +44,7 @@ process_band <- function(strat_l, strat_r, lr_val, label, xyl) {
     xyn  <- s[[j]]$xyn * fac
     m    <- nrow(xylj)
     if (m < mth & m > 0) {
-      ind  <- as.matrix(indcreate(m))
+      ind  <- as.matrix(generate_permutations(m))
       nind <- dim(ind)[2]
       if (m == 2) {
         x <- rbind(xys[1]*rep(1,nind), cbind(xj,rev(xj)), xyn[1]*rep(1,nind))
@@ -66,7 +66,7 @@ process_band <- function(strat_l, strat_r, lr_val, label, xyl) {
     if (m > mth-1) {
       print('Travelling Salesman')
       xy         <- rbind(as.vector(xys), cbind(xj,yj), as.vector(xyn))
-      outputlist <- travsalesor19(m+2, xy[,1], xy[,2], tfac, it1, it2, t0)
+      outputlist <- simulated_annealing(m+2, xy[,1], xy[,2], tfac, it1, it2, t0)
       ind        <- outputlist$ind
       xyl        <- rbind(xyl, cbind(xy[ind,], rep(label, length(ind))))
     }
