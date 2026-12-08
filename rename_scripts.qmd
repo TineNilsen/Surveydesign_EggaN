@@ -1,0 +1,60 @@
+---
+title: "EggaNord — Script Renaming Plan"
+date: today
+format:
+  pdf:
+    documentclass: article
+    geometry: margin=2.5cm
+    fontsize: 11pt
+---
+
+The table below maps every current R script name in `R/` to its proposed replacement.
+Names are chosen to reflect each script's role in the pipeline rather than its implementation history.
+
+**Status: renaming applied (Dec 2026).** All files have been renamed with `git mv` and all references updated in `run_survey.qmd`, `CLAUDE.md`, `survey_details.qmd`, `code_description.qmd`, `code_fixes_log.qmd`, and `code_revisions.qmd`. Function names inside the scripts are unchanged (files only were renamed).
+
+## Pipeline orchestration
+
+| Current name | Proposed name | Role |
+|---|---|---|
+| `enrunelvarfinal.R` | `pipeline.R` | Top-level function; runs all pipeline steps, writes all outputs |
+| `enruninput.R` | `survey_parameters.R` | Collects and saves the eight design parameters to `output/` |
+
+## Egga slope — zigzag design
+
+| Current name | Proposed name | Role |
+|---|---|---|
+| `zigzagbatchrevx.R` | `zigzag_all_bands.R` | Calls `zigzag_one_band` for each of the four latitude bands |
+| `zigzagrevnewx.R` | `zigzag_one_band.R` | 7-step zigzag algorithm for a single latitude band |
+| `stratcumnew.R` | `assign_substrata.R` | Assigns trawl stations to substratum polygons via `inpolygon` |
+| `substratcsvstore.R` | `export_substrata_csv.R` | Writes per-substratum boundary CSVs to `output/` |
+| `acstrat2csv.R` | `export_substrata_csv_alt.R` | Standalone alternative CSV export (not called by pipeline) |
+
+## Egga slope — trawl stations
+
+| Current name | Proposed name | Role |
+|---|---|---|
+| `Trawlposcreate.R` | `sample_trawl_stations.R` | Stratified random draw of trawl positions from 192 candidates |
+
+## Route optimisation
+
+| Current name | Proposed name | Role |
+|---|---|---|
+| `mindist.R` | `optimise_route.R` | Finds shortest visit order through acoustic waypoints and trawl stations |
+| `indcreate.R` | `permutations.R` | Generates all $m!$ index permutations for exhaustive search ($m < 11$) |
+| `travsalex.R` | `travelling_salesman.R` | Simulated annealing TSP solver for substrata with $m \geq 11$ waypoints |
+
+## Final table assembly
+
+| Current name | Proposed name | Role |
+|---|---|---|
+| `data2tablenew.R` | `build_route_table.R` | Assembles full captain's waypoint table including Bjørnøyrenna |
+| `subindout.R` | `insert_outlier_detours.R` | Inserts detour loops for off-transect (outlier) trawl stations |
+| `zigzagrectxrev.R` | `zigzag_bjornoya.R` | Bjørnøyrenna rectangular-polygon zigzag and trawl positions |
+
+## Coordinate utilities
+
+| Current name | Proposed name | Role |
+|---|---|---|
+| `lb2xy.R` | `geo_to_cartesian.R` | Geographic degrees → stereographic Cartesian nautical miles |
+| `xy2lb.R` | `cartesian_to_geo.R` | Cartesian nautical miles → geographic degrees |
