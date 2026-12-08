@@ -114,6 +114,7 @@ cat(sprintf("[CHECK 4] Route table OK — %d waypoints, lat %.1f–%.1f°N, lon 
             min(tabdatax$lon),    max(tabdatax$lon)))
 
 #load(here::here('output')) # Egga trawl positions
+
 xtrawl <- xytrawl[,1]
 ytrawl <- xytrawl[,2]
 
@@ -129,7 +130,7 @@ y <- c(ytromso,xyl[,2],ytromso)
 tid <- sum(sqrt(diff(x)^2+diff(y)^2))/vel/24+((length(xtrawl)+ntrawlbj)*1.5)/24
 cat(sprintf("Estimated total survey duration: %.2f days\n", tid))
 
-plot(x,y,col="black",pch=16,cex=1,xlim=c(-120,220))
+plot(x,y,col="black",xlab = "x", ylab = "y",pch=16, cex=1, main=("Full turning point route w outlier trawl positions (red)"),cex.main=1,xlim=c(-120,220))
 lines(x,y,col="black")
 points(xtrawlout,ytrawlout,col="red",pch=16,cex=1)
 
@@ -241,7 +242,7 @@ stopifnot(
 cat(sprintf("[CHECK 5] Classification OK — %d turning pts, %d inlier trawls, %d outlier trawls, %d Bjrenna trawls\n",
             length(j1), length(j2), length(j3), length(j4)))
 
-plot(xtr,ytr)
+plot(xtr,ytr,xlab = "x", ylab = "y",main=("Full turning point route (Cartesian coordinates)"),cex.main=1)
 lines(xtr,ytr)
 points(xtr[j2],ytr[j2],pch=16,col = 'red')
 points(xtr[j3],ytr[j3],pch=16,col = 'blue')
@@ -251,7 +252,7 @@ lbtr <- xy2lb(xtr,ytr,lonm,latm)
 ltr <- lbtr[,1]                   # longitude (°E) for full round-trip route
 btr <- lbtr[,2]                   # latitude (°N); point types in trtype vector above
 
-plot(ltr,btr)
+plot(ltr,btr,xlab = "longitude", ylab = "Latitude",main=("Full turning point route (geographical coordinates)"),cex.main=1)
 lines(ltr,btr)
 points(ltr[j2],btr[j2],pch=16,col = 'red')
 points(ltr[j3],btr[j3],pch=16,col = 'blue')

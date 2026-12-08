@@ -195,6 +195,7 @@ tet <- bjrennainput$tet
 ifig <- 12
 
 output<-zigzagrectxrev(xpoly,ypoly,upoly,vpoly,urect,vrect,x0bj,y0bj,tet,vel,tidbj,ifig,ntrawlbj,bottmode,0)
+saveRDS(output, file = here::here('output', 'bjrenna_zigzag.RData'))
 xbott<-output$xbott
 ybott<-output$ybott
 xzb<-output$xzb

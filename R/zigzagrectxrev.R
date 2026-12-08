@@ -201,7 +201,8 @@ if (ifig > 0){
   # Diagnostic figure: rotated (u,v) frame, nautical miles.
   # upoly/vpoly = survey polygon; urnd/vrnd = zigzag turning points (clipped by xlim/ylim);
   # uc/vc = polygon crossings (zigzag waypoints); ub/vb = trawl positions (red).
-  plot(upoly*f, vpoly*f, col='black', type="l",
+  bjrennafig<-plot(upoly*f, vpoly*f, col='black', type="l",
+    main=("Bjørnøyrenna zigzag and trawl positions (red)"),cex=10,
        xlim=c(umin*f, umax*f),
        ylim=c(vmin*f, vmax*f),asp=1)
   polygon(urect*f, vrect*f, col=adjustcolor('blue', alpha.f=0.2))
@@ -209,6 +210,8 @@ if (ifig > 0){
   points(uc*f, vc*f, col='black', pch=16, cex=2, lwd=2)
   lines(uc*f, vc*f, col='black', type='l', lwd=2)
   points(ub*f, vb*f, col='red', pch=16, cex=2)
+
+  bjrennafig
 }
 
 # tidz = accumulated acoustic travel time

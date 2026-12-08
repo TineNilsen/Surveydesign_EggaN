@@ -41,29 +41,26 @@ design pipeline, supplementing the written descriptions in `docs/code_descriptio
 Each section corresponds to one stage of the pipeline described in that document.
 
 The pipeline produces a randomised survey route for the combined acoustic and
-bottom-trawl research vessel survey along Eggakanten (68–80°N) and Bjørnøyrenna,
-departing from and returning to Tromsø. All figures are generated from the output
-of a single run with fixed seed.
+bottom-trawl survey along the Egga slope (Eggakanten), (68–80°N) and Bjørnøyrenna. the survey departs and returns to Tromsø. All figures are constructed based on a single route-generating run with fixed seed.
 
 
 # Trawl station selection (`Trawlposcreate`)
 
 ## Background
 
-The 192 candidate trawl positions (`data/eggadata.RData`) form the pool from which
-stations are drawn. The pool is stratified by **latitude band** (four bands:
-68–70.5, 70.5–73.5, 73.5–76, 76–80°N) and **depth zone** (four zones:
-400–500 m, 500–700 m, 700–1000 m, 1000–1500 m), giving 16 strata in total.
+There is a pool of 192 candidate trawl positions (`data/eggadata.RData`), from which
+bottom trawl stations are drawn. The pool is stratified by **latitude band**:
+68–70.5, 70.5–73.5, 73.5–76, 76–80°N, and **depth zone**:
+400–500 m, 500–700 m, 700–1000 m, 1000–1500 m, giving 16 strata in total.
 Stratum 16 (68–70.5°N, 1000–1500 m) has no candidate positions and is always
 empty.
 
-For each active stratum, `Trawlposcreate` draws a simple random sample of size
-`ninstrat[j]` without replacement. The default draw sizes (from `enruninput`) are:
+For each stratum, a simple random sample of size `ninstrat[j]` is drawn without replacement in the script `Trawlposcreate`. The default draw sizes are listed in @tbl-strata. 
 
 ```{r}
 #| label: tbl-strata
 #| echo: false
-#| tbl-cap: "Trawl strata: pool size and default draw per stratum, grouped by latitude band."
+#| tbl-cap: "Pool size of bottom trawl stations and default draw per stratum, grouped by latitude band."
 library(knitr)
 library(kableExtra)
 
@@ -103,6 +100,45 @@ tbl
 
 Note that in the southernmost band (68–70.5°N) the pool is exhausted: all 15
 available positions are drawn.
+
+```{r}
+#| label: fig-strata-schematic
+#| fig-cap: >
+#|   Schematic layout of the 16 strata. Rows are latitude bands (south at
+#|   bottom), columns are depth zones ordered west to east. The stratum number is indicated within each cell, along with the default draw size (n), and candidate pool size. Stratum 16 (68–70.5°N, 1000–1500 m) has no candidate trawl positions (grey).
+#| fig-width: 7
+#| fig-height: 4.5
+#| out-width: "90%"
+
+df_sch <- data.frame(
+  lat_band   = factor(
+    rep(c("76–80°N", "73.5–76°N", "70.5–73.5°N", "68–70.5°N"), each = 4),
+    levels = c("68–70.5°N", "70.5–73.5°N", "73.5–76°N", "76–80°N")),
+  depth_zone = factor(
+    rep(c("400–500 m", "500–700 m", "700–1000 m", "1000–1500 m"), 4),
+    levels = c("1000–1500 m", "700–1000 m", "500–700 m", "400–500 m")),
+  stratum = 1:16,
+  draw    = c( 3, 10, 10,  3,  3, 10, 10,  3,  3, 13, 11,  3,  3,  6,  6,  0),
+  pool    = c(10, 23, 31,  9,  4, 14, 21,  8,  6, 18, 26,  7,  3,  6,  6,  0)
+)
+df_sch$label <- paste0(
+  df_sch$stratum, "\nn = ", df_sch$draw, " / ", df_sch$pool)
+
+ggplot(df_sch, aes(depth_zone, lat_band)) +
+  geom_tile(fill = "white", colour = "grey40", linewidth = 0.6) +
+  geom_tile(data = df_sch[df_sch$draw == 0, ],
+            fill = "grey80", colour = "grey40", linewidth = 0.6) +
+  geom_text(aes(label = label), size = 3.1, lineheight = 1.1) +
+  scale_x_discrete(expand = expansion(0)) +
+  scale_y_discrete(expand = expansion(0)) +
+  labs(x = "Depth zone  (west → east)", y = NULL) +
+  theme_bw(base_size = 10) +
+  theme(panel.grid   = element_blank(),
+        panel.border = element_rect(colour = "black", linewidth = 0.8),
+        axis.ticks   = element_blank(),
+        axis.text.x  = element_text(size = 8.5),
+        axis.text.y  = element_text(size = 8.5))
+```
 
 ```{r}
 #| label: trawl-pool-data
@@ -188,7 +224,7 @@ ggplot() +
 ```{r}
 #| label: fig-trawl-pool2
 #| fig-cap: >
-#|   Drawn trawl stations for one random survey run. Point colour indicates depth zone stratum. Dashed white lines mark latitude band boundaries.
+#|   Drawn trawl stations for one run. Point colour indicates depth zone stratum. Dashed white lines mark latitude band boundaries.
 #| fig-width: 6.5
 #| fig-height: 9.5
 #| out-width: "75%"
@@ -240,7 +276,7 @@ basemap(limits = c(5, 20, 67, 81), bathymetry = TRUE, verbose = FALSE) +
 The survey region is bounded by smoothed bathymetric contours derived from the ETOPO2
 elevation model. Three contours per latitude band define the acoustic transect boundaries:
 
-- **400 m** — eastern (shallow) limit of the survey strip (`data/lola400x.csv`)
+- **400 m** — eastern (shallow) limit of the survey region (`data/lola400x.csv`)
 - **700 m** — headline reference curve; equidistant transect reference points are placed
   along this contour, and when `smode = 2` the headline itself follows its shape
   (`data/uvsmooth.RData`, indices 24–366)
@@ -310,8 +346,8 @@ cont_to_sf <- function(sub_df, gap_thr = 2.0) {
 #| label: fig-contours
 #| fig-cap: >
 #|   Smoothed bathymetric contours bounding the EggaNord survey (68–80°N).
-#|   The 700 m contour (orange) is the headline reference; the 400 m contour (yellow)
-#|   is the eastern limit; the 1200 m and 1500 m contours (blue, purple) are the
+#|   The 700 m contour (orange) is the headline reference, the 400 m contour (yellow)
+#|   is the eastern limit, the 1200 m and 1500 m contours (blue, purple) are the
 #|   western limits for alternate bands. The solid grey lines mark the survey southern and  northern limits (68°N and 80°N).
 #| fig-width: 7.5
 #| fig-height: 10.5
@@ -346,7 +382,7 @@ ggplot(cont_df, aes(lon, lat, colour = depth, group = depth)) +
 ```{r}
 #| label: fig-contours-bands
 #| fig-cap: >
-#|   Bathymetric contours in separate plots for each of the four latitude bands.
+#|   Bathymetric contours for each of the four latitude bands.
 #| fig-width: 8
 #| fig-height: 9
 #| out-width: "95%"
@@ -365,7 +401,9 @@ make_band_map <- function(label, lat1, lat2, margin = 0.4) {
     geom_sf(data = cont_lines, aes(colour = depth),
             linewidth = 0.7, inherit.aes = FALSE) +
     scale_colour_manual(values = cont_cols, breaks = cont_labs,
-                        labels = cont_labs, name = "Depth contour") +
+                        labels = cont_labs, name = "Depth contour",
+                        drop = FALSE) +
+    guides(fill = "none") +
     ggtitle(label) +
     theme(plot.title   = element_text(face = "bold", size = 9, hjust = 0.5),
           legend.title = element_text(size = 8),
@@ -378,17 +416,34 @@ p3 <- make_band_map("70.5–73.5°N",  70.5, 73.5)
 p4 <- make_band_map("68–70.5°N",    68,   70.5)
 
 wrap_plots(p1, p2, p3, p4, ncol = 2, guides = "collect") &
-  theme(legend.position = "bottom")
+  theme(legend.position     = "bottom",
+        legend.direction    = "horizontal",
+        legend.box.just     = "left",
+        legend.justification = "left")
 ```
 
 \newpage
 
 # Zigzag transect design and algorithm
-The R script `zigzagbatchrevx.R` loops over the four latitude bands along the Egga slope, and calls the function `zigzagrevnewx()` for each band. 
+The R script `zigzagbatchrevx.R` loops over the four latitude bands along the Egga slope, and calls the function `zigzagrevnewx()` for each band.
 The zigzag acoustic transect for one latitude band [lat1, lat2] is generated by `zigzagrevnewx()`. The transect is designed as a randomised equal-coverage acoustic zigzag.
 `zigzagrevnewx()` is the most complex function in the pipeline. It contains a 7-step algorithm described below.
 The term latitude band polygon is used to refer to a bounded polygon restricted in the west by the maximum depth sampled (1200 m or 1500 m) and in the east by the minimum depth sampled (400 m), and in the north and south by specified latitudes ([@fig-zigzag-steps34]).
 
+## Coordinate system
+
+All geometric computations in the pipeline use a **stereographic tangent-plane projection** centred at longitude 15°E, latitude 75°N, with distances expressed in nautical miles.
+Geographic coordinates (longitude, latitude) are converted to Cartesian coordinates $(x, y)$ by `lb2xy()`, and converted back by `xy2lb()`.
+
+The conversion is necessary because the core geometric operations — computing arc lengths along bathymetric contours, placing equidistant reference points, constructing perpendiculars, and testing whether a point lies inside a polygon — all require a flat Euclidean space where distances and angles are well-defined.
+On the sphere, a degree of longitude is shorter at high latitudes than at the equator, so equal angular steps do not correspond to equal distances.
+Working in geographic degrees would therefore distort spacing along the 700 m reference curve and invalidate the equal-coverage property of the design.
+
+The stereographic projection is conformal (angle-preserving) and has low distortion across the survey area (68–80°N, roughly 5–20°E).
+At the tangent point the scale factor is exactly 1; it reaches approximately 1.004 at the southern tip of the survey area (68°N), meaning distances are overestimated by less than 0.4% at worst.
+The bathymetric contour data in `uvsmooth.RData` are stored in earth radians (scaled by $R = 6400/1.852$ nautical miles to convert to nmi), all other coordinate objects in the pipeline use nautical miles directly.
+
+## Seven-step algorithm
 
 1. **Load bathymetry.** Smoothed 400 m, 700 m, 1200 m and 1500 m depth
    contours are loaded from `data/uvsmooth.RData`. These were derived
@@ -405,7 +460,7 @@ The term latitude band polygon is used to refer to a bounded polygon restricted 
    reference axis (the s-axis) along which reference points are placed.
 
 4. **s-axis parameterisation.** Equidistant reference points are computed
-   along the 700 m curve at spacing dsnm nautical miles. A uniform random phase
+   along the 700 m curve at spacing dsnm nautical miles (default dsnm = 30 nautical miles). A uniform random phase
    shift is applied so the first reference point has a random offset
    within the interval [0, dsnm). This is the randomisation that gives
    the design its equal-probability property: on average, every location
@@ -422,10 +477,15 @@ The term latitude band polygon is used to refer to a bounded polygon restricted 
    xzr/yzr). One is used if the random left/right draw in mindist
    selects left, the other if it selects right.
 
-7. **Substratum polygons and random points.** For each pair of successive
+7. **Substratum polygons and random points.** For each set of four
    turning points, subxsys() builds the boundary polygon of the
    acoustic substratum. One random point (the acoustic turning point
    actually visited) is then drawn uniformly within that polygon.
+
+The function `zigzagrevnewx()` then continues to find the exact anchoring point at the northern and southern latitude band limits where the transect crosses into the next latitude band. 
+
+`zigzagbatchrevx.R` assembles all necessary output from the acoustic design geometry scripts. These acoustic design details feed into the `stratcumnew` function, merging acoustic data with trawl position data. 
+
 
 
 ## Visualisation of algorithm steps 3–7 for latitude band 70.5–73.5°N
@@ -434,7 +494,7 @@ The term latitude band polygon is used to refer to a bounded polygon restricted 
 
 ### Steps 3 and 4
 
-See [@fig-zigzag-steps34].
+Smode = 1 is selcted for the latitude band 70.5–73.5°N (linear headline mode), see [@fig-zigzag-steps34].
 
 ```{r}
 #| label: zigzag-705-data
@@ -553,10 +613,10 @@ ref_34    <- data.frame(lon = ref_ll_34[, 1], lat = ref_ll_34[, 2])
 #| label: fig-zigzag-steps34
 #| fig-cap: >
 #|   Algorithm steps 3 (left) and 4 (right) for the 70.5–73.5°N band with smode = 1, straight headline.
-#|   Left (step 3): Solid orange = straight-line headline connecting the 700 m
+#|   Left: Solid orange = straight-line headline connecting the 700 m
 #|   endpoints at the band boundaries (smode = 1).
 #|   Dashed grey = the rejected circular headline 700 m bathymetric contour, (smode = 2).
-#|   Right (step 4): Equidistant reference points (open circles) placed along the
+#|   Right: Equidistant reference points (open circles) placed along the
 #|   straight headline at spacing dsnm nautical miles with a random phase shift.
 #| fig-width: 9
 #| fig-height: 5.5
@@ -669,9 +729,11 @@ bd76  <- make_steps34(76,   80,   dsnm[4], "1200 m", runif(1))
 
 For each reference point on the headline, a line is drawn perpendicular
 to the local slope of the headline and finds where it crosses the shallow (400 m)
-and deep contours. These crossing points become the acoustic transect turning points.
+and deep (1500 m) contours. These crossing points become the acoustic transect turning points.
 
 See [@fig-zigzag-step5].
+
+\newpage
 
 ```{r}
 #| label: zigzag-step5-data
@@ -800,8 +862,6 @@ make_zigzag_panel <- function(bd, xlim, ylim, title_lab) {
               aes(lon, lat, colour = depth, group = depth), linewidth = 0.7) +
     geom_path(data = bd$zz,
               aes(lon, lat, colour = layer, group = layer), linewidth = 1.1) +
-    geom_point(data = bd$rnd, aes(lon, lat),
-               shape = 21, size = 2.5, fill = "white", colour = "grey20") +
     scale_colour_manual(values = all_zz_cols, name = NULL,
                         guide = guide_legend(override.aes = list(linewidth = 1.2))) +
     coord_cartesian(xlim = xlim, ylim = ylim) +
@@ -816,10 +876,6 @@ make_zigzag_panel <- function(bd, xlim, ylim, title_lab) {
 #| label: fig-zigzag-705-step6
 #| fig-cap: >
 #|   Step 6 for the 70.5–73.5°N latitude band. The two complementary zigzag transects are generated by alternating between the outermost depth contour turning points.
-#|   (green starts on the 1500 m contour, dark orange starts on
-#|   the 400 m contour).
-#|   The open circles mark the random acoustic waypoint drawn within each substratum
-#|   (step 7).
 #| fig-width: 7
 #| fig-height: 5.5
 #| out-width: "80%"
@@ -830,20 +886,15 @@ make_zigzag_panel(bd705_zz, xlim = c(9, 20), ylim = c(70.0, 74.0), "70.5–73.5�
 
 ### Steps 6 and 7 — substratum polygons and random acoustic waypoints
 Two random, equal coverage zigzags are generated in step 6, bouncing between the intersection points at alternating sides of the latitude band edges.
-One zigzag starts at the deep countour side of the latitude band, the other starts at the shallow side ([@fig-zigzag-705-step6]).
-Note that this is not the visited acoustic transect, but a guiding tool to obtain substratum polygons. The visited zigzag sailing route is generated within this substratum polygon.
-The motivation for not using the step 6 zigzag directly is that we want the bottom trawl locations located directly on the transect route to minimise the sailing time effort. Since these trawl locations are not random, the acoustic transect must be adjusted to achieve equal coverage.
+One zigzag starts at the deep countour side of the latitude band, the other starts at the shallow side ([@fig-zigzag-705-step6]). 
+The most straightforward option (1) for the final survey design transect is to select one of the two random transects, follow it directly and make detours for every bottom trawl hauling location along the route. This alternative ensure equal coverage of the acoustic transect, but is unneseccary time consuming. Two alternatives will save time, but only the last will ensure equal coverage:
 
+2) Select one of the random zigzag routes, and modify so that the non-random trawl positions lie directly on the route. This does not result in acoustic equal coverage, and will result in survey areas without coverage even after a high number of surveys (demonstrated by multiple survey route simulations).
+3) Construct a substratum polygon limited by the original zigzag design, and add a random turning point to visit within this polygon, instead of sailing the original zigzag route. This approach secures that the equal coverage principle is maintained over time. 
 
-Each set of four turning points (two on the deep contour, two on the 400 m contour) defines a substratum polygon ([@fig-substratum-polygons]). The ship's actual acoustic route visits a random point drawn uniformly inside each polygon, ([@fig-substratum-polygons-sailingroute]).
+Option 3 is selected onwards, where each set of four turning points defines a substratum polygon ([@fig-zigzag-705-step6; @fig-substratum-polygons]). 
 
-We have at least three options for the final survey design transect:
-1) Adjust the acoustic transect route so that the zigzags visit the non-random trawl positions. This will result in survey areas without coverage even after a high number of surveys (demonstrated by simulations in fig XX). 
-2) Adjust the acoustic transect design so that the fixed bottom trawl sites lie along the zigzag route, and add an additional random turning point within the substratum polygon which secures that the equal coverage principle is maintained over time.
-3) Follow the assigned acoustic transect, and make detours for every bottom trawl hauling location along the route. This will increase the sailing time compared with options 1 and 2, but maintains equal coverage.  
-
-We choose option 2 in the following, adding an extra random point to each substratum polygon within the latitude band to make sure every point has a positive probaility of being sampled. 
-
+\newpage
 
 
 ```{r}
@@ -911,10 +962,8 @@ cont_sub <- cont_df[cont_df$lat >= 70.0 & cont_df$lat <= 72.5 &
 #| fig-cap: >
 #|   Three adjacent substratum polygons (shaded) for the 70.5–73.5°N band.
 #|   Dashed black rectangles are the axis-aligned bounding boxes used for
-#|   rejection sampling: candidate points are drawn uniformly from the rectangle
-#|   and accepted only if they fall inside the polygon. The left zigzag path
-#|   (grey line) connects alternating turning points (grey diamonds) on the
-#|   1500 m (purple) and 400 m (amber) contours. Filled circles show the
+#|   sampling: candidate points are drawn uniformly from the rectangle
+#|   and accepted only if they fall inside the polygon. Filled circles show the
 #|   accepted random waypoint inside each polygon.
 #| fig-width: 7
 #| fig-height: 5.5
@@ -953,9 +1002,12 @@ ggplot() +
   labs(x = "Longitude (°E)", y = "Latitude (°N)") +
   theme_bw() +
   theme(legend.position = "bottom")
+
+ggsave(here("output", "fig-substrata-68705.jpg"),
+       width = 6.5, height = 5.5, units = "in", dpi = 150)
 ```
 
-
+<!-- 
 ```{r}
 #| label: fig-substratum-polygons-sailingroute
 #| fig-cap: >
@@ -963,8 +1015,7 @@ ggplot() +
 #|   Grey diamonds mark the zigzag turning points on the depth contours (polygon
 #|   corners); the grey zigzag line connects them. The black arrowed line is
 #|   the actual sailing route, visiting the random acoustic waypoint (filled
-#|   circle) drawn uniformly inside each polygon. The route does not follow the
-#|   depth contours.
+#|   circle) drawn uniformly inside each polygon. 
 #| fig-width: 7
 #| fig-height: 5.5
 #| out-width: "80%"
@@ -1003,16 +1054,22 @@ ggplot() +
   labs(x = "Longitude (°E)", y = "Latitude (°N)") +
   theme_bw() +
   theme(legend.position = "bottom")
-```
+``` 
 
+-->
+
+\newpage
  
-## Remaining latitude bands
+## Visualization of steps 3-6 for the remaining latitude bands
 
 The three remaining bands (68–70.5°N, 73.5–76°N, 76–80°N) all use `smode = 2`
 (the full smoothed 700 m contour as the headline reference) and 1200 m as the deep
-contour limit. Steps 3–6 are shown below.
+contour limit. 
 
 ### Steps 3 and 4
+See [@fig-zigzag-steps34-smode2].
+
+
 
 ```{r}
 #| label: fig-zigzag-steps34-smode2
@@ -1079,7 +1136,12 @@ wrap_plots(
 ) & theme(legend.position = "bottom")
 ```
 
-### Step 5 — 68–70.5°N band
+\newpage
+
+
+### Step 5 and 6 - latitude band 68–70.5°N
+See [@fig-zigzag-step56-68].
+
 
 ```{r}
 #| label: zigzag-step5-68-data
@@ -1109,20 +1171,24 @@ seg5_68_df <- data.frame(
 ```
 
 ```{r}
-#| label: fig-zigzag-step5-68
+#| label: fig-zigzag-step56-68
 #| fig-cap: >
-#|   Step 5 for the 68–70.5°N band (`smode = 2`). Dotted lines show the
-#|   perpendicular from each reference point (open circles on the orange curved
-#|   700 m headline) to the 400 m contour (amber filled triangles, east side) and
-#|   the 1200 m contour (blue filled triangles, west side). These intersection
-#|   points are the acoustic transect turning points used in subsequent steps.
+#|   Steps 5 and 6 for the 68–70.5°N band (`smode = 2`).
+#|   **Left:** Step 5 — dotted lines show the perpendicular from each reference
+#|   point (open circles on the orange curved 700 m headline) to the 400 m
+#|   contour (amber filled triangles, east side) and the 1200 m contour (blue
+#|   filled triangles, west side). These intersection points are the acoustic
+#|   transect turning points.
+#|   **Right:** Step 6 — the two complementary zigzag transects generated by
+#|   alternating between the deep and shallow turning points (green = left,
+#|   starts on the deep contour; orange-red = right, starts on the 400 m contour).
 #| fig-width: 7
 #| fig-height: 5.5
 #| out-width: "80%"
 
 step5_cols_68 <- c("400 m" = "#E6AB02", "700 m" = "#E07B00", "1200 m" = "#2166AC")
 
-ggplot() +
+step568<-ggplot() +
   geom_hline(yintercept = c(68, 70.5),
              linetype = "dashed", colour = "grey60", linewidth = 0.4) +
   geom_path(data = bd68$c4, aes(lon, lat, colour = "400 m"),  linewidth = 0.7) +
@@ -1147,55 +1213,744 @@ ggplot() +
     name   = "Depth contour",
     guide  = guide_legend(override.aes = list(linewidth = c(0.7, 1.0, 0.7)))
   ) +
-  coord_cartesian(xlim = c(8, 19), ylim = c(67.5, 71.0)) +
+  coord_cartesian(xlim = c(9, 20), ylim = c(67.5, 71.0)) +
   labs(x = "Longitude (°E)", y = "Latitude (°N)") +
   theme_bw() +
   theme(legend.position = "bottom")
+
+
+p68  <- make_zigzag_panel(bd68_zz,  xlim = c(9,  20), ylim = c(67.5, 71.0), "68–70.5°N")
+
+wrap_plots(step568, p68, ncol = 2, guides = "collect",
+           heights = c(1)) &
+  theme(legend.position = "bottom")
 ```
 
-### Double zigzag design — all bands
+\newpage
+
+### Double zigzag design - remaining bands
+See [@fig-zigzag-705-plain].
+
+Note that step 7 is visualized only for 70.5-73.5 above. 
 
 ```{r}
 #| label: fig-zigzag-705-plain
 #| fig-cap: >
-#|   Double zigzag design for all four latitude bands.
+#|   Double zigzag design for the two remaining latitude bands.
 #|   The two complementary transect paths are shown in green (left, starts on the
 #|   deep contour) and orange-red (right, starts on the 400 m contour).
 #|   The 700 m reference curve (orange) guides transect spacing.
-#|   The deep western limit is 1200 m (blue) for bands 68–70.5, 73.5–76, and
-#|   76–80°N, and 1500 m (purple) for 70.5–73.5°N. Open circles mark the
-#|   randomly drawn acoustic turning point in each substratum.
+#|   The deep western limit is 1200 m (blue) for bands 73.5–76, and
+#|   76–80°N.
 #| fig-width: 9
 #| fig-height: 11
 #| out-width: "95%"
 
 p76  <- make_zigzag_panel(bd76_zz,  xlim = c(4,  16), ylim = c(75.5, 80.5), "76–80°N")
 p735 <- make_zigzag_panel(bd735_zz, xlim = c(12, 17), ylim = c(73.0, 76.5), "73.5–76°N")
-p705 <- make_zigzag_panel(bd705_zz, xlim = c(9,  20), ylim = c(70.0, 74.0), "70.5–73.5°N")
-p68  <- make_zigzag_panel(bd68_zz,  xlim = c(9,  20), ylim = c(67.5, 71.0), "68–70.5°N")
 
-wrap_plots(p76, p735, p705, p68, ncol = 2, guides = "collect",
-           heights = c(1.25, 1)) &
+wrap_plots(p76, p735, ncol = 2, guides = "collect",
+           heights = c(1)) &
   theme(legend.position = "bottom")
 ```
 
+\newpage
+
+# Strata assembly and route optimisation (`mindist`)
+After the random points have been defined inside each substratum polygon, the zigzag design geometry data is saved and input to `stratcumnewx`. Here, the trawl positions are assigned into their respective substratum polygons together with the single random acoustic waypoint. If outliers exist, `subindout` is called to splice a short out-and-back detour into the route for each one.
+
+The optimal travel order of the trawl positions and the acoustic point is calculated within each substratum, keeping the southern and northern crossing point fixed. 
+If there are 10 or less points to visit in a substrata, then all m! permutations of waypoints are computed and the shortest distance is selected using `mindist`. If there are 11 or more points, then the Travelling Salesman algorithm with simulated annealing is applied to find the optmial travel order between the points (`travsalesor19` inside `travsalex`). 
+The optimal sailing route is computed and output for each substratum throughout the Egga slope, together with the sailing time in hours. 
+
+
+The waypoint count and optimisation method is given for all 32 acoustic substrata in this run (9 + 8 + 6 + 9) substrata across the four Egga slope latitude bands (@tbl-mindist).
+In this particular realisation all substrata have $m \leq 9$, so every substratum is solved by exhaustive enumeration.
+The Egga slope final sailing route contains all trawl positions and one acoustic random turning point per substratum, ([@fig-route-bands2; @fig-outlier; @fig-zigzag-trawl]). 
+
 ```{r}
-#| label: fig-zigzag-705
+#| label: tbl-mindist
+#| echo: false
+#| tbl-cap: >
+#|   Waypoint counts and route-optimisation method per acoustic substratum.
+#|   Trawl stations: bottom trawl positions assigned to the substratum polygon
+#|   by stratcumnew (field xyt). Acoustic pt: the single random acoustic turning
+#|   point drawn within the polygon (field xyrnd, always 1 per substratum).
+#|   Total m: total waypoints passed to the optimiser. Method: exhaustive
+#|   enumeration over all m! orderings (m < 11) or simulated annealing TSP
+#|   (m >= 11). Horizontal rules separate latitude bands.
+
+strata  <- readRDS(here("output", "strata.RData"))
+lr      <- read.csv(here("output", "lr.csv"))[, 2]
+e_lbds  <- new.env()
+load(here("output", "lbdsind.RData"), envir = e_lbds)
+lbdsind <- e_lbds$lbdsind
+mth     <- 11
+
+# Compact stratum range: "a–b" if consecutive, else comma-separated; "—" if empty.
+fmt_strat <- function(x) {
+  if (length(x) == 0) return("—")
+  x <- sort(unique(x))
+  if (length(x) == 1) return(as.character(x))
+  if (max(x) - min(x) == length(x) - 1L) return(paste(min(x), max(x), sep = "–"))
+  paste(x, collapse = ", ")
+}
+
+band_labels   <- c("68–70.5°N", "70.5–73.5°N",
+                   "73.5–76°N",  "76–80°N")
+strat_names_l <- c("strat68l", "strat705l", "strat735l", "strat76l")
+strat_names_r <- c("strat68r", "strat705r", "strat735r", "strat76r")
+
+rows <- do.call(rbind, lapply(1:4, function(bi) {
+  use_right <- lr[bi] > 0.5
+  s_name    <- if (use_right) strat_names_r[bi] else strat_names_l[bi]
+  side      <- if (use_right) "Right" else "Left"
+  s <- strata[[s_name]]
+  do.call(rbind, lapply(seq_along(s), function(j) {
+    inn    <- as.integer(s[[j]]$inn)
+    ntrawl <- length(inn)
+    strats <- fmt_strat(lbdsind[inn, 4])
+    xylj   <- rbind(s[[j]]$xyt, s[[j]]$xyrnd) * (6400 / 1.852)
+    m      <- nrow(xylj)
+    data.frame(
+      Band   = band_labels[bi],
+      Side   = side,
+      Sub    = j,
+      Strats = strats,
+      ntrawl = ntrawl,
+      nacpt  = 1L,
+      m      = m,
+      Method = ifelse(m < mth, "Exhaustive", "Simulated annealing"),
+      stringsAsFactors = FALSE
+    )
+  }))
+}))
+
+fmt <- ifelse(knitr::is_latex_output(), "latex", "pipe")
+tbl <- knitr::kable(rows, format = fmt, booktabs = TRUE, escape = FALSE,
+                    linesep = "",
+                    col.names = c("Latitude band", "Side", "Substratum",
+                                  "Main strata", "Trawl stations",
+                                  "Acoustic pt", "$m$", "Method"),
+                    align = c("l", "l", "c", "c", "c", "c", "c", "l"))
+if (knitr::is_latex_output()) {
+  # Row indices where each band ends (9, 17, 23)
+  band_ends <- cumsum(c(9, 8, 6))
+  tbl <- tbl |>
+    kableExtra::row_spec(band_ends, hline_after = TRUE) |>
+    kableExtra::kable_styling(latex_options = "HOLD_position")
+}
+tbl
+```
+
+\newpage
+
+```{r}
+#| label: fig-route-data
+
+ltr_r <- read.csv(here("output", "ltr.csv"))[, 2]
+btr_r <- read.csv(here("output", "btr.csv"))[, 2]
+j1_r  <- read.csv(here("output", "j1.csv"))[, 2]
+j2_r  <- read.csv(here("output", "j2.csv"))[, 2]
+j3_r  <- read.csv(here("output", "j3.csv"))[, 2]
+j4_r  <- read.csv(here("output", "j4.csv"))[, 2]
+
+route_full_df <- data.frame(lon = ltr_r, lat = btr_r)
+
+n_r <- length(ltr_r)
+ptype_r <- rep(NA_character_, n_r)
+ptype_r[j1_r] <- "Acoustic turning point"
+ptype_r[j2_r] <- "Trawl — inlier"
+ptype_r[j3_r] <- "Trawl — outlier"
+ptype_r[j4_r] <- "Trawl — Bjørnøyrenna"
+
+pts_r_df <- data.frame(lon = ltr_r, lat = btr_r, type = ptype_r)
+pts_r_df <- pts_r_df[!is.na(pts_r_df$type), ]
+pts_r_df$type <- factor(pts_r_df$type,
+  levels = c("Acoustic turning point", "Trawl — inlier",
+             "Trawl — outlier",        "Trawl — Bjørnøyrenna"))
+
+pt_cols_r  <- c("Acoustic turning point" = "#636363",
+                "Trawl — inlier"         = "#D7191C",
+                "Trawl — outlier"        = "#2166AC",
+                "Trawl — Bjørnøyrenna"   = "#FF7F00")
+pt_sizes_r <- c("Acoustic turning point" = 1.0,
+                "Trawl — inlier"         = 2.2,
+                "Trawl — outlier"        = 2.8,
+                "Trawl — Bjørnøyrenna"   = 2.2)
+```
+
+```{r}
+#| label: fig-route-bands-data
+
+# Egga route segment only: rows 2–168 (row 1 = Tromsø depart, 169–190 = Bjørnøyrenna)
+route_egga_df <- data.frame(lon = ltr_r[2:168], lat = btr_r[2:168])
+
+# Restrict j1 to Egga rows (≤ 168): j1_r also contains Bjørnøyrenna zigzag points
+j1_egga <- j1_r[j1_r <= 168]
+
+n_full <- length(ltr_r)
+ptype_e <- rep(NA_character_, n_full)
+ptype_e[j1_egga] <- "Acoustic turning point"
+ptype_e[j2_r]    <- "Trawl — inlier"
+ptype_e[j3_r]    <- "Trawl — outlier"
+
+pts_egga_df <- data.frame(lon = ltr_r, lat = btr_r, type = ptype_e)
+pts_egga_df <- pts_egga_df[!is.na(pts_egga_df$type), ]
+pts_egga_df$type <- factor(pts_egga_df$type,
+  levels = c("Acoustic turning point", "Trawl — inlier", "Trawl — outlier"))
+
+pt_cols_e  <- c("Acoustic turning point" = "black",
+                "Trawl — inlier"    = "#D7191C",
+                "Trawl — outlier"   = "#2166AC")
+pt_sizes_e <- c("Acoustic turning point" = 1.0,
+                "Trawl — inlier"    = 2.2,
+                "Trawl — outlier"   = 2.8)
+
+bands_def <- list(
+  list(lat1 = 68,   lat2 = 70.5, label = "68–70.5°N",   deep = "1200 m"),
+  list(lat1 = 70.5, lat2 = 73.5, label = "70.5–73.5°N", deep = "1500 m"),
+  list(lat1 = 73.5, lat2 = 76,   label = "73.5–76°N",   deep = "1200 m"),
+  list(lat1 = 76,   lat2 = 80,   label = "76–80°N",     deep = "1200 m")
+)
+```
+
+```{r}
+#| label: fig-zigzag-trawl-data
+#| include: false
+
+# Full captain's route in geographic degrees
+ltr <- read.csv(here("output", "ltr.csv"))[, 2]
+btr <- read.csv(here("output", "btr.csv"))[, 2]
+
+# Point-type indices: j2 = inlier Egga trawls, j3 = outlier Egga trawls
+j2  <- read.csv(here("output", "j2.csv"))[, 2]
+j3  <- read.csv(here("output", "j3.csv"))[, 2]
+
+# Inlier trawl lon/lat (snapped to route)
+trawl_in_df <- data.frame(lon = ltr[j2], lat = btr[j2])
+
+# Outlier trawl position and its nearest point on the route (both in nmi)
+xtrawlout <- read.csv(here("output", "xtrawlout.csv"))[, 2]
+ytrawlout <- read.csv(here("output", "ytrawlout.csv"))[, 2]
+xcross    <- read.csv(here("output", "xcross.csv"))[, 2]
+ycross    <- read.csv(here("output", "ycross.csv"))[, 2]
+
+lb_out   <- xy2lb(xtrawlout, ytrawlout, 15, 75)
+lb_cross <- xy2lb(xcross,    ycross,    15, 75)
+
+trawl_out_df <- data.frame(lon = lb_out[, 1],   lat = lb_out[, 2])
+cross_df     <- data.frame(lon = lb_cross[, 1],  lat = lb_cross[, 2])
+
+# Detour segments: nearest route point → outlier position
+detour_df <- data.frame(
+  x    = cross_df$lon,  y    = cross_df$lat,
+  xend = trawl_out_df$lon, yend = trawl_out_df$lat
+)
+```
+
+
+```{r}
+#| label: fig-route-bands2
 #| fig-cap: >
-#|   Same as the preceding figure with ocean basemap. 
+#|   Survey route and station positions for each of the four Egga latitude
+#|   bands, with x-axis trimmed to the data extent of each band. Black line:
+#|   sailing track. Black circles: acoustic turning points. Red circles:
+#|   inlier bottom trawl stations (on acoustic transect). Blue circle:
+#|   outlier bottom trawl station (off transect). Grey curves: 400 m depth
+#|   contour (shallow limit) and deep limit (1200 m for bands 68–70.5,
+#|   73.5–76, 76–80°N; 1500 m for 70.5–73.5°N). Horizontal lines mark band
+#|   boundaries.
+#| fig-width: 7
+#| fig-height: 9
+#| out-width: "85%"
+
+margin_b2 <- 0.35
+lon_pad   <- 0.4   # longitude padding beyond outermost waypoint
+
+make_band_panel2 <- function(bd) {
+  lat1 <- bd$lat1; lat2 <- bd$lat2
+
+  route_sub <- route_egga_df[
+    route_egga_df$lat >= lat1 - margin_b2 & route_egga_df$lat <= lat2 + margin_b2, ]
+  pts_sub <- pts_egga_df[
+    pts_egga_df$lat >= lat1 - margin_b2 & pts_egga_df$lat <= lat2 + margin_b2, ]
+  cont_sub <- cont_df[
+    as.character(cont_df$depth) %in% c("400 m", bd$deep) &
+    cont_df$lat >= lat1 - margin_b2 & cont_df$lat <= lat2 + margin_b2, ]
+  cont_sub$ctype <- as.character(cont_sub$depth)
+
+  # Per-band xlim from route + station longitudes (contours clipped by coord_cartesian)
+  x_range <- range(c(route_sub$lon, pts_sub$lon), na.rm = TRUE)
+  xlim_b  <- x_range + c(-lon_pad, lon_pad)
+
+  ggplot() +
+    geom_hline(yintercept = c(lat1, lat2),
+               linetype = "solid", colour = "grey50", linewidth = 0.4) +
+    geom_path(data = cont_sub,
+              aes(lon, lat, group = ctype),
+              colour = "grey50", linewidth = 0.5) +
+    geom_path(data = route_sub, aes(lon, lat),
+              colour = "black", linewidth = 0.4) +
+    geom_point(data = pts_sub,
+               aes(lon, lat, colour = type, size = type), shape = 16) +
+    scale_colour_manual(values = pt_cols_e, name = NULL, drop = FALSE) +
+    scale_size_manual(  values = pt_sizes_e, name = NULL, drop = FALSE) +
+    coord_cartesian(xlim = xlim_b,
+                    ylim = c(lat1 - margin_b2, lat2 + margin_b2)) +
+    labs(x = "Longitude (°E)", y = "Latitude (°N)", title = bd$label) +
+    theme_bw() +
+    theme(plot.margin  = margin(t = 3, r = 5, b = 3, l = 3, unit = "pt"),
+          plot.title   = element_text(size = 9, hjust = 0.5),
+          panel.border = element_rect(colour = "black", fill = NA, linewidth = 0.8))
+}
+
+p_list2 <- lapply(bands_def, make_band_panel2)
+
+(p_list2[[1]] | p_list2[[2]]) /
+(p_list2[[3]] | p_list2[[4]]) +
+  plot_layout(guides = "collect") &
+  theme(legend.position = "bottom",
+        legend.text     = element_text(size = 8))
+```
+
+
+```{r}
+#| label: fig-outlier-data
+#| include: false
+
+# Zoom parameters: eastern portion of 68–70.5°N band, centred on the outlier
+lat1_ol <- 68;  lat2_ol <- 70.5
+xlim_ol <- c(15.0, 18.7)
+ylim_ol  <- c(69.5, 71.1)
+margin_ol <- 0.4
+
+route_ol_df <- route_egga_df[
+  route_egga_df$lat >= lat1_ol - margin_ol &
+  route_egga_df$lat <= lat2_ol + margin_ol, ]
+
+pts_ol_df <- pts_egga_df[
+  pts_egga_df$lat >= lat1_ol - margin_ol &
+  pts_egga_df$lat <= lat2_ol + margin_ol, ]
+
+cont_ol <- cont_df[
+  as.character(cont_df$depth) %in% c("400 m", "1200 m") &
+  cont_df$lat >= lat1_ol - margin_ol &
+  cont_df$lat <= lat2_ol + margin_ol, ]
+cont_ol$ctype <- as.character(cont_ol$depth)
+```
+
+\newpage
+
+```{r}
+#| label: fig-outlier
+#| fig-cap: >
+#|   Zoomed view of the 68–70.5°N band showing the single outlier trawl station
+#|   (blue circle) and its detour. The dashed blue line connects the nearest
+#|   acoustic waypoint on the main route (cross point) to the outlier position;
+#|   the route visits: ... → cross point → outlier → cross point → ...
+#|   Black circles: acoustic turning points. Red circles: inlier trawl stations
+#|   (coincide with acoustic waypoints). Grey curve: 400 m depth contour.
 #| fig-width: 6.5
-#| fig-height: 7.5
+#| fig-height: 5.5
+#| out-width: "80%"
+
+ggplot() +
+  geom_hline(yintercept = c(lat1_ol, lat2_ol),
+             linetype = "solid", colour = "grey50", linewidth = 0.4) +
+  geom_path(data = cont_ol,
+            aes(lon, lat, group = ctype),
+            colour = "grey50", linewidth = 0.5) +
+  geom_path(data = route_ol_df, aes(lon, lat),
+            colour = "black", linewidth = 0.45) +
+  geom_segment(data = detour_df,
+               aes(x = x, y = y, xend = xend, yend = yend),
+               colour = "#2166AC", linewidth = 1.0, linetype = "dashed") +
+  geom_point(data = cross_df, aes(lon, lat),
+             shape = 21, size = 3, fill = "white", colour = "#2166AC",
+             stroke = 1.0) +
+  geom_point(data = pts_ol_df,
+             aes(lon, lat, colour = type, size = type), shape = 16) +
+  scale_colour_manual(values = pt_cols_e, name = NULL, drop = FALSE) +
+  scale_size_manual(  values = pt_sizes_e, name = NULL, drop = FALSE) +
+  coord_cartesian(xlim = xlim_ol, ylim = ylim_ol) +
+  labs(x = "Longitude (°E)", y = "Latitude (°N)") +
+  theme_bw() +
+  theme(plot.margin  = margin(t = 3, r = 5, b = 3, l = 3, unit = "pt"),
+        panel.border = element_rect(colour = "black", fill = NA, linewidth = 0.8),
+        legend.position = "bottom",
+        legend.text     = element_text(size = 8))
+
+ggsave(here("output", "fig-zigzag-trawl-68705.jpg"),
+       width = 6.5, height = 5.5, units = "in", dpi = 150)
+```
+
+
+```{r}
+#| label: fig-full-zigzag-data
+#| include: false
+
+# z loaded in zigzag-allbands-data; f and cont_df from contour-data
+bands_meta <- list(
+  list(suffix = "68",  lat1 = 68,   lat2 = 70.5),
+  list(suffix = "705", lat1 = 70.5, lat2 = 73.5),
+  list(suffix = "735", lat1 = 73.5, lat2 = 76),
+  list(suffix = "76",  lat1 = 76,   lat2 = 80)
+)
+
+# Substratum polygons — all four bands (lon/lat in column 2 of xacstrat/yacstrat)
+# length(xacstrat*) gives the number of substrata; njsub* is an internal per-substratum count
+poly_all_df <- do.call(rbind, lapply(bands_meta, function(bd) {
+  nsub <- length(z[[paste0("xacstrat", bd$suffix)]])
+  do.call(rbind, lapply(seq_len(nsub), function(j) {
+    xa <- z[[paste0("xacstrat", bd$suffix)]][[j]]
+    ya <- z[[paste0("yacstrat", bd$suffix)]][[j]]
+    if (nrow(xa) < 3 || !is.finite(xa[1, 2])) return(NULL)
+    data.frame(lon    = xa[, 2],
+               lat    = ya[, 2],
+               sub_id = paste0(bd$suffix, "_", j))
+  }))
+}))
+
+# Random-point route — all four bands, with boundary corner points inserted at
+# each band junction so the path is continuous across the band boundaries.
+# At each junction the route goes: last xyrnd of band i → north corner (xyln/xyrn)
+# → south corner (xyls/xyrs) of band i+1 → first xyrnd of band i+1.
+# The closer of the left/right corners to the adjacent waypoint is chosen.
+closest_corner <- function(ref_xy, ca, cb) {
+  da <- sum((ref_xy - ca)^2); db <- sum((ref_xy - cb)^2)
+  if (da <= db) ca else cb
+}
+
+route_bands <- lapply(bands_meta, function(bd) {
+  rnd <- z[[paste0("xyrnd", bd$suffix)]]
+  ok  <- is.finite(rnd[, 1]) & is.finite(rnd[, 2])
+  rnd[ok, , drop = FALSE]
+})
+
+route_all_df <- do.call(rbind, lapply(seq_along(bands_meta), function(i) {
+  bd  <- bands_meta[[i]]
+  rnd <- route_bands[[i]]
+  rows <- list(rnd)
+
+  if (i < length(bands_meta)) {
+    nxt  <- bands_meta[[i + 1]]
+    # north corner of current band (closest of left/right to last waypoint)
+    nc <- closest_corner(rnd[nrow(rnd), ],
+                         matrix(z[[paste0("xyln", bd$suffix)]],  nrow = 1),
+                         matrix(z[[paste0("xyrn", bd$suffix)]],  nrow = 1))
+    # south corner of next band (closest of left/right to first waypoint of next band)
+    sc <- closest_corner(route_bands[[i + 1]][1, ],
+                         matrix(z[[paste0("xyls", nxt$suffix)]], nrow = 1),
+                         matrix(z[[paste0("xyrs", nxt$suffix)]], nrow = 1))
+    rows <- c(rows, list(nc, sc))
+  }
+
+  pts <- do.call(rbind, rows)
+  ll  <- xy2lb(pts[, 1] * f, pts[, 2] * f, 15, 75)
+  data.frame(lon = ll[, 1], lat = ll[, 2])
+}))
+
+cont_full <- cont_df[cont_df$lat >= 67.5 & cont_df$lat <= 80.5, ]
+```
+
+\newpage
+```{r}
+#| label: fig-zigzag-trawl
+#| fig-cap: >
+#|   Acoustic substratum polygons and random-point zigzag route for all four
+#|   latitude bands (68–80°N), with Egga slope bottom trawl stations overlaid.
+#|   Filled red circles: inlier trawl stations lying on the acoustic transect.
+#|   Filled blue circle: outlier trawl station requiring a detour; the dashed
+#|   line connects the nearest transect point to the outlier position.
+#|   Grey polygons are the acoustic substrata; coloured curves are the
+#|   bathymetric contours bounding the survey strip.
+#| fig-width: 7
+#| fig-height: 11
 #| out-width: "75%"
 
-basemap(limits = c(9, 20, 70.0, 74.0), bathymetry = TRUE, verbose = FALSE) +
-  geom_sf(data = cont_lines_sf, aes(colour = layer),
-          linewidth = 0.7, inherit.aes = FALSE) +
-  geom_sf(data = zz_sf, aes(colour = layer),
-          linewidth = 1.1, inherit.aes = FALSE) +
-  geom_sf(data = rnd_sf, shape = 21, size = 2.5,
-          fill = "white", colour = "grey20", inherit.aes = FALSE) +
-  scale_colour_manual(values = line_cols, name = NULL,
-                      guide = guide_legend(override.aes = list(linewidth = 1.2))) +
-  theme(legend.position = "left",
-        legend.text     = element_text(size = 7))
+ggplot() +
+  geom_hline(yintercept = c(70.5, 73.5, 76),
+             linetype = "dashed", colour = "grey60", linewidth = 0.4) +
+  geom_hline(yintercept = c(68, 80),
+             linetype = "solid", colour = "grey40", linewidth = 0.5) +
+  geom_polygon(data = poly_all_df,
+               aes(lon, lat, group = sub_id),
+               fill = "grey90", colour = "grey70", linewidth = 0.2) +
+  geom_path(data = cont_full,
+            aes(lon, lat, colour = depth, group = depth), linewidth = 0.6) +
+  geom_path(data = route_all_df,
+            aes(lon, lat), colour = "black", linewidth = 0.5) +
+  geom_segment(data = detour_df,
+               aes(x = x, y = y, xend = xend, yend = yend),
+               colour = "#2166AC", linewidth = 0.6, linetype = "dashed") +
+  geom_point(data = trawl_in_df, aes(lon, lat),
+             shape = 16, size = 2, colour = "#D7191C") +
+  geom_point(data = trawl_out_df, aes(lon, lat),
+             shape = 16, size = 2.5, colour = "#2166AC") +
+  annotate("text",
+           x     = rep(5.0, 4),
+           y     = c(69.25, 72.0, 74.75, 78.25),
+           label = c("68–70.5°N", "70.5–73.5°N", "73.5–76°N", "76–80°N"),
+           hjust = 0, size = 2.4, colour = "grey30") +
+  scale_colour_manual(values = cont_cols, name = "Depth contour") +
+  coord_cartesian(xlim = c(4, 20), ylim = c(67.5, 80.5)) +
+  labs(x = "Longitude (°E)", y = "Latitude (°N)") +
+  theme_bw() +
+  theme(plot.margin     = margin(t = 5, r = 10, b = 5, l = 5, unit = "pt"),
+        legend.position = "left",
+        panel.border    = element_rect(colour = "black", fill = NA, linewidth = 0.8))
 ```
+
+\newpage
+
+# Bjørnøyrenna zigzag
+
+The Bear Island Trench leg is generated by `zigzagrectxrev`, called from `data2tablenew` after the Egga slope route is assembled.
+Unlike the Egga slope, Bjørnøyrenna is a broad, relatively flat trench with a uniform bottom depth of around 400 m and a smooth bottom surface.
+Bottom trawling can therefore be carried out at any position along the route, rather than being restricted to a pool of pre-screened safe trawling locations.
+
+## Transect algorithm
+
+**Step 1 — Coordinate rotation.**
+The Bjørnøyrenna survey polygon has a southwest–northeast orientation.
+To simplify the zigzag geometry, the polygon is rotated by angle `tet` (default ≈ 21°, 0.3665 radians) around a fixed origin (lon = 20°E, lat = 73°N) using a 2×2 rotation matrix $\mathbf{R}$.
+In the rotated $(u, v)$ coordinate frame, the polygon's long axis aligns approximately with the $u$-axis (horizontal), so the zigzag can be designed as a simple alternating pattern between a southern ($v_\text{min}$) and northern ($v_\text{max}$) boundary.
+
+**Step 2 — Bounding rectangle.**
+Before `zigzagrectxrev` is called, the axis-aligned bounding rectangle of the rotated polygon in the $(u, v)$ frame is pre-computed and stored in `bjrennainput.RData` as the vectors `urect` and `vrect` (each a 4-element closed polygon in earth radians).
+Inside the function its four extremes are extracted:
+
+```r
+umin <- urect[1];  umax <- urect[2]
+vmin <- vrect[1];  vmax <- vrect[3]
+```
+
+The rectangle serves two roles in subsequent steps:
+
+- **Spacing formula (Step 3):** $B = u_\text{max} - u_\text{min}$ is the full east–west extent of the survey area in the rotated frame, used to derive the number of zigzag legs from the time budget.
+- **Zigzag extent (Step 4):** the turning points are pinned to $v_\text{min}$ and $v_\text{max}$, so the unclipped zigzag spans the full north–south width of the bounding rectangle.
+
+The zigzag is therefore first constructed to cover the entire rectangle, then trimmed to the actual polygon boundary in Step 5.
+
+**Step 3 — Transect spacing.**
+The transect spacing $cc$ is derived from the available time budget `tid`, ship speed `vel`, and the polygon dimensions:
+
+$$cc = \frac{H}{\sqrt{\left(\frac{\text{vel} \cdot \text{tid}}{f \cdot B}\right)^2 - 1}}$$
+
+where $B = u_\text{max} - u_\text{min}$ is the polygon width in the $u$-direction (from the bounding rectangle), $H = A_\text{poly}/B$ is the effective zigzag half-length (polygon area divided by width), and $f$ is the earth-radius scale factor (nmi). The formula equates the total available distance ($\text{vel} \cdot \text{tid}/f$) to the total zigzag path length through the polygon.
+
+In other words, a small $cc$ provides more zigzag legs with steep angles and dense coverage, but requires more time; a larger $cc$ produces fewer, shallower legs for a shorter time budget (assuming constant vessel speed).
+
+**Step 4 — Equidistant zigzag turning points with random phase.**
+Equidistant turning points $(u_\text{rnd}, v_\text{rnd})$ are placed along the $u$-axis at spacing $cc$, starting from a (0,1)-uniform random initial phase:
+$$u_\text{init} = u_\text{min} + (\text{runif}(1) - 1) \cdot 2cc$$
+The $v$-coordinates alternate between $v_\text{min}$ and $v_\text{max}$ (the bounding rectangle's north–south limits), producing the standard zigzag pattern in rotated space. The sequence extends slightly beyond $u_\text{max}$ so that every part of the polygon is covered after clipping ([@fig-bjrenna]a).
+
+**Step 5 — Polygon clipping.**
+For each zigzag leg from turning point $j$ to $j+1$, the crossings with the polygon boundary are found by solving the pairwise line–line intersection equations.
+The resulting crossing points $(u_c, v_c)$ are the actual acoustic survey waypoints, clipped to lie inside the polygon.
+
+**Step 6 — Trawl positions.**
+Two placement modes are available via `bottmode`:
+
+- `bottmode = 1` (default): exactly `ntrawl` random trawl positions are placed along the inside track.
+  The total inside-polygon distance is divided into $2 \cdot \text{ntrawl}$ equal intervals; one position per every other interval is selected with a uniform random offset within that interval, guaranteeing the prescribed haul count. This mode does not provide equal trawl coverage, because two different acoustic transect realizations will in general have different transect engths, thus providing larger trawl coverage for small than for long transects for a given number (n) of trawl hauls. See Harbitz et al. (in prep) for details on correction factors available.
+- `bottmode = 2`: equal-coverage placement.
+  The $u$-range is divided into horizontal layers; positions are distributed randomly between northward and southward legs within each layer.
+  The total number of hauls may vary between survey runs, and thereby also the time allocation. 
+
+In both modes, positions that fall outside the polygon are discarded with `inpolygon`.
+
+**Step 7 — Back-rotation and output.**
+All waypoints (polygon crossings $+$ trawl positions) are merged and sorted by $u$-coordinate, then rotated back to geographic coordinates.
+Note that `zigzagrectxrev` uses a local stereographic tangent point of lon = 15°E, lat = 70°N — different from the lat = 75°N tangent point used for the Egga slope — because Bjørnøyrenna lies around 73–76°N and the southern reference provides smaller projection distortion for this area ([@fig-bjrenna]b).
+
+
+
+\newpage
+```{r}
+#| label: fig-bjrenna-data
+
+# --- Panel (b): geographic frame ---
+load(here("data", "bjrennainput.RData"))
+bj_poly_df <- data.frame(
+  lon = bjrenna[[1]]$lonbjrenna,
+  lat = bjrenna[[1]]$latbjrenna
+)
+
+ltr_all <- read.csv(here("output", "ltr.csv"))[, 2]
+btr_all <- read.csv(here("output", "btr.csv"))[, 2]
+j4      <- read.csv(here("output", "j4.csv"))[, 2]
+
+bj_rows <- 169:190
+bj_route_df <- data.frame(lon = ltr_all[bj_rows], lat = btr_all[bj_rows])
+
+j4_in_bj    <- j4[j4 %in% bj_rows]
+bj_trawl_df <- data.frame(lon = ltr_all[j4_in_bj], lat = btr_all[j4_in_bj])
+bj_turn_df  <- data.frame(
+  lon = ltr_all[setdiff(bj_rows, j4_in_bj)],
+  lat = btr_all[setdiff(bj_rows, j4_in_bj)]
+)
+
+# --- Panel (a): rotated (u,v) diagnostic frame ---
+bz  <- readRDS(here("output", "bjrenna_zigzag.RData"))
+f_d <- 6400 / 1.852
+
+# upoly/vpoly are 164×1 matrices — flatten with as.numeric()
+upoly_uv <- data.frame(u = as.numeric(bz$upoly) * f_d, v = as.numeric(bz$vpoly) * f_d)
+
+# urect/vrect are 1×4 matrices — build rectangle from corner indices
+umin_d <- bz$urect[1] * f_d;  umax_d <- bz$urect[2] * f_d
+vmin_d <- bz$vrect[1] * f_d;  vmax_d <- bz$vrect[3] * f_d
+urect_uv <- data.frame(u = c(umin_d, umax_d, umax_d, umin_d),
+                       v = c(vmin_d, vmin_d, vmax_d, vmax_d))
+
+urnd_uv  <- data.frame(u = bz$urnd * f_d, v = bz$vrnd * f_d)
+
+turn_rows   <- setdiff(seq_along(bz$uzb), bz$indbott)
+turn_uv_df  <- data.frame(u = bz$uzb[turn_rows]   * f_d, v = bz$vzb[turn_rows]   * f_d)
+trawl_uv_df <- data.frame(u = bz$uzb[bz$indbott]  * f_d, v = bz$vzb[bz$indbott]  * f_d)
+```
+
+\newpage
+```{r}
+#| label: fig-bjrenna
+#| fig-cap: >
+#|   Bjørnøyrenna (Bear Island Trench) survey area.
+#|   **(a)** Survey geometry in the rotated coordinate frame used by the design
+#|   algorithm: the polygon long axis aligns with the u-axis (along-trough
+#|   direction). The light-blue rectangle is the bounding box, sawtooth lines
+#|   are the zigzag extending beyond the polygon, filled
+#|   black circles and connecting line show the acoustic turning points (polygon
+#|   crossings) in route order; red circles are bottom trawl stations.
+#|   **(b)** Same transect in geographic coordinates. Grey polygon: survey
+#|   boundary. Black line and circles: acoustic turning points. Red circles:
+#|   bottom trawl stations.
+#| fig-width: 7
+#| fig-height: 7
+#| out-width: "85%"
+
+pa <- ggplot() +
+  geom_polygon(data = urect_uv, aes(u, v),
+               fill = alpha("steelblue", 0.2), colour = NA) +
+  geom_path(data = upoly_uv, aes(u, v),
+            colour = "black", linewidth = 0.5) +
+  geom_path(data = urnd_uv, aes(u, v),
+            colour = "black", linewidth = 0.3, linetype = "solid") +
+  geom_path(data = turn_uv_df, aes(u, v),
+            colour = "black", linewidth = 0.5) +
+  geom_point(data = turn_uv_df, aes(u, v),
+             shape = 16, size = 1.5, colour = "black") +
+  geom_point(data = trawl_uv_df, aes(u, v),
+             shape = 16, size = 2.5, colour = "#D7191C") +
+  coord_equal() +
+  labs(x = "u (nmi)", y = "v (nmi)") +
+  theme_bw() +
+  theme(plot.margin  = margin(t = 5, r = 10, b = 5, l = 5, unit = "pt"),
+        panel.border = element_rect(colour = "black", fill = NA, linewidth = 0.8))
+
+pb <- ggplot() +
+  geom_polygon(data = bj_poly_df, aes(lon, lat),
+               fill = "grey90", colour = "grey50", linewidth = 0.5) +
+  geom_path(data = bj_route_df, aes(lon, lat),
+            colour = "black", linewidth = 0.5) +
+  geom_point(data = bj_turn_df, aes(lon, lat),
+             shape = 16, size = 1.5, colour = "black") +
+  geom_point(data = bj_trawl_df, aes(lon, lat),
+             shape = 16, size = 2.5, colour = "#D7191C") +
+  coord_cartesian(xlim = c(16.0, 29.0), ylim = c(71.8, 75.0)) +
+  labs(x = "Longitude (°E)", y = "Latitude (°N)") +
+  theme_bw() +
+  theme(plot.margin  = margin(t = 5, r = 10, b = 5, l = 5, unit = "pt"),
+        panel.border = element_rect(colour = "black", fill = NA, linewidth = 0.8))
+
+pa / pb + plot_annotation(tag_levels = "a", tag_suffix = ")")
+```
+
+\newpage
+
+# Final route construction
+
+After the Bjørnøyrenna transect is generated, `data2tablenew` and `enrunelvarfinal` assemble the complete captain-ready waypoint table covering the full Tromsø–Egga slope–Bjørnøyrenna–Tromsø round trip ([@fig-route]).
+
+## Bjørnøyrenna splicing
+
+The Bjørnøyrenna waypoints returned by `zigzagrectxrev` (`xzb`, `yzb`) are in the local stereographic projection at lat = 70°N.
+Before splicing they are re-projected to the survey-wide tangent point at lat = 75°N via `xy2lb` (at 70°N) followed by `lb2xy` (at 75°N).
+
+The re-projected waypoints are then inserted between the last Egga waypoint and the final return to Tromsø.
+
+Each Bjørnøyrenna waypoint receives the label `"turning point"` or `"bottom trawl"` depending on `indbott` from `zigzagrectxrev`.
+
+## Point-type coding (`trtype`)
+
+Back in `enrunelvarfinal`, every waypoint in the full route is assigned an integer code:
+
+| `trtype` | Meaning |
+|---|---|
+| 0 | Tromsø (departure and return) |
+| 1 | Acoustic turning point (Egga slope) |
+| 2 | Inlier bottom trawl — Egga (on acoustic transect) |
+| 3 | Outlier bottom trawl — Egga (off transect, detour) |
+| 4 | Bottom trawl — Bjørnøyrenna |
+
+Trawl positions are snapped to the nearest point in `(xtr, ytr)` for each trawl type separately, and depths (`dtr`) are assigned from `lbdsind` (Egga) or set to 400 m (Bjørnøyrenna).
+
+## Cumulative distance and time
+
+Segment distances are computed as straight-line Cartesian distances in the stereographic plane.
+Each bottom trawl haul adds a fixed 1.5 hours to the cumulative time.
+Four time series are computed for every waypoint:
+
+| Variable | Meaning |
+|---|---|
+| `distcum` | Cumulative sailing distance from Tromsø (nmi) |
+| `hrcum` | Total cumulative time, including trawl haul time (hr) |
+| `achrcum` | Acoustic-only cumulative time, excluding trawl haul time (hr) |
+| `trawlhrcum` | Cumulative trawl haul time only (hr) |
+
+A per-zone time breakdown (`sonetider`) is also computed, dividing the route into eight segments: Tromsø→68°N, each of the four Egga latitude bands, the transit to Bjørnøyrenna, Bjørnøyrenna itself, and the return to Tromsø.
+
+## Output files
+
+The final captain's table `rutetabell.csv` is written to `output/` with one row per waypoint, containing latitude, longitude, depth, trawl flag, segment distance, cumulative distance, segment time, and cumulative time.
+All intermediate coordinate vectors (`lon`, `lat`, `ltr`, `btr`, `dyp`, `xyl`, etc.) and point-type index vectors (`j0`–`j4`) are also written as individual CSV files to `output/`.
+
+```{r}
+#| label: fig-route
+#| fig-cap: >
+#|   Complete survey route from Tromsø and back. The grey line is the
+#|   full sailing track in chronological order. Grey circles: acoustic
+#|   turning points on the Egga slope zigzag transects. Red circles:
+#|   inlier bottom trawl stations (on the acoustic transect). Blue circle:
+#|   outlier bottom trawl station (off transect; a short detour is made
+#|   from the nearest transect point). Orange circles: bottom trawl
+#|   stations in Bjørnøyrenna. Dashed horizontal lines mark the four
+#|   latitude band boundaries.
+#| fig-width: 6
+#| fig-height: 9
+#| out-width: "70%"
+
+ggplot() +
+  geom_hline(yintercept = c(70.5, 73.5, 76),
+             linetype = "dashed", colour = "grey70", linewidth = 0.3) +
+  geom_hline(yintercept = c(68, 80),
+             linetype = "solid", colour = "grey50", linewidth = 0.4) +
+  geom_path(data = route_full_df, aes(lon, lat),
+            colour = "grey60", linewidth = 0.35) +
+  geom_point(data = pts_r_df,
+             aes(lon, lat, colour = type, size = type), shape = 16) +
+  scale_colour_manual(values = pt_cols_r,  name = NULL) +
+  scale_size_manual(  values = pt_sizes_r, name = NULL) +
+  coord_cartesian(xlim = c(5, 29), ylim = c(68.5, 81)) +
+  labs(x = "Longitude (°E)", y = "Latitude (°N)") +
+  theme_bw() +
+  theme(plot.margin     = margin(t = 5, r = 5, b = 5, l = 5, unit = "pt"),
+        legend.position = "bottom",
+        legend.text     = element_text(size = 8),
+        panel.border    = element_rect(colour = "black", fill = NA, linewidth = 0.8))
+```
+
+
+
