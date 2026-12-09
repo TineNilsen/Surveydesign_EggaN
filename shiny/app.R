@@ -1,3 +1,17 @@
+required <- c("shiny", "here", "pracma", "leaflet", "DT")
+missing  <- required[!sapply(required, requireNamespace, quietly = TRUE)]
+if (length(missing) > 0) {
+  message("The following required packages are not installed: ",
+          paste(missing, collapse = ", "))
+  answer <- readline("Install now? [y/N] ")
+  if (tolower(trimws(answer)) == "y") {
+    install.packages(missing)
+  } else {
+    stop("Cannot start app — required packages missing: ",
+         paste(missing, collapse = ", "))
+  }
+}
+
 library(shiny)
 library(here)
 library(pracma)
