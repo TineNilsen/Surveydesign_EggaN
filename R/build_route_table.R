@@ -1,4 +1,4 @@
-build_route_table <- function(xyl,vel,tidbj,ntrawlbj,bottmode,zigzagout){
+build_route_table <- function(xyl,vel,tidbj,ntrawlbj,bottmode,zigzagout,ifig=if(interactive())12 else 0){
 # Builds the captain-friendly waypoint table for the full EggaNord survey,
 # including Tromsø departure/arrival and the Bjørnøyrenna leg. The function:
 #   1. Classifies Egga trawl stations as inliers (on acoustic transects) or
@@ -192,7 +192,6 @@ vrect <- bjrennainput$vrect
 x0bj <- bjrennainput$x0
 y0bj <- bjrennainput$y0
 tet <- bjrennainput$tet
-ifig <- 12
 
 output<-zigzag_bjornoya(xpoly,ypoly,upoly,vpoly,urect,vrect,x0bj,y0bj,tet,vel,tidbj,ifig,ntrawlbj,bottmode,0)
 saveRDS(output, file = here::here('output', 'bjrenna_zigzag.RData'))

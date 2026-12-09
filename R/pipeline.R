@@ -320,7 +320,7 @@ tid1 <- hrcum[2] - hrcum[1]
 tid705 <- hrcum[min(which(btr >= 70.5))]
 tid735 <- hrcum[min(which(btr >= 73.5))]
 tid76 <- hrcum[min(which(btr >= 76))]
-ind80 <- max(which(lat<=80 & ltr < 15))
+ind80 <- max(which(seq_len(ntr) < min(j4) & ltr < 15))
 tid80 <- hrcum[ind80]
 tid2 <- tid705 - tid1
 tid3 <- tid735 - tid705

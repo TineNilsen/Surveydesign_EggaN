@@ -1,6 +1,7 @@
 library(shiny)
 library(here)
 library(pracma)
+library(leaflet)
 
 # Source all pipeline functions from the main R/ directory
 source(here("R", "geo_to_cartesian.R"))
@@ -78,6 +79,9 @@ ui <- fluidPage(
     mainPanel(
       width = 9,
       tabsetPanel(
+        tabPanel("Route map",
+                 leafletOutput("route_map", height = "700px")),
+
         tabPanel("Route table",
                  br(),
                  DT::dataTableOutput("route_table")),
@@ -110,16 +114,27 @@ server <- function(input, output, session) {
 
     set.seed(input$seed)
 
-    run_pipeline_app(
-      hauls_per_stratum = hauls_per_stratum,
-      dsnm              = dsnm,
-      dypmax            = dypmax,
-      smode             = smode,
-      vel               = input$vel,
-      dyext             = defaults$dyext,
-      ntrawlbj          = input$ntrawlbj,
-      tidbjrenna        = input$tidbjrenna
-    )
+    withProgress(message = "Generating route…", value = 0, {
+      setProgress(0.05, detail = "Drawing trawl stations")
+      tryCatch({
+        r <- run_pipeline_app(
+          hauls_per_stratum = hauls_per_stratum,
+          dsnm              = dsnm,
+          dypmax            = dypmax,
+          smode             = smode,
+          vel               = input$vel,
+          dyext             = defaults$dyext,
+          ntrawlbj          = input$ntrawlbj,
+          tidbjrenna        = input$tidbjrenna
+        )
+        setProgress(1, detail = "Done")
+        r
+      }, error = function(e) {
+        showNotification(paste("Pipeline error:", conditionMessage(e)),
+                         type = "error", duration = NULL)
+        NULL
+      })
+    })
   })
 
   output$run_status <- renderUI({
@@ -159,6 +174,67 @@ server <- function(input, output, session) {
     cat(sprintf("Bjørnøyrenna   : %d trawls\n", length(r$j4)))
     cat(sprintf("Lat range      : %.1f – %.1f°N\n", min(rt$lat), max(rt$lat)))
     cat(sprintf("Lon range      : %.1f – %.1f°E\n", min(rt$lon), max(rt$lon)))
+  })
+
+  output$route_map <- renderLeaflet({
+    req(result())
+    r  <- result()
+    rt <- r$route_table
+    rt$trtype <- r$trtype
+
+    port     <- rt[rt$trtype == 0, ]
+    trawl_in  <- rt[rt$trtype == 2, ]
+    trawl_out <- rt[rt$trtype == 3, ]
+    trawl_bj  <- rt[rt$trtype == 4, ]
+
+    popup_trawl <- function(d, label) {
+      paste0("<b>", label, "</b><br>",
+             "Depth: ",    d$depth,   " m<br>",
+             "Cum. dist: ", d$distcum, " nmi<br>",
+             "Cum. time: ", d$hrcum,   " hr")
+    }
+
+    leaflet(rt) %>%
+      addProviderTiles(providers$CartoDB.Positron) %>%
+      fitBounds(lng1 = min(rt$lon), lat1 = min(rt$lat),
+                lng2 = max(rt$lon), lat2 = max(rt$lat)) %>%
+      addPolylines(lng = ~lon, lat = ~lat,
+                   color = "#666666", weight = 1.2, opacity = 0.7,
+                   group = "Route") %>%
+      addCircleMarkers(data = trawl_in,
+                       lng = ~lon, lat = ~lat,
+                       radius = 5, color = "#2166ac", fillColor = "#2166ac",
+                       fillOpacity = 0.85, stroke = FALSE,
+                       popup = popup_trawl(trawl_in, "Inlier trawl"),
+                       group = "Inlier trawls") %>%
+      addCircleMarkers(data = trawl_out,
+                       lng = ~lon, lat = ~lat,
+                       radius = 5, color = "#d6604d", fillColor = "#d6604d",
+                       fillOpacity = 0.85, stroke = FALSE,
+                       popup = popup_trawl(trawl_out, "Outlier trawl"),
+                       group = "Outlier trawls") %>%
+      addCircleMarkers(data = trawl_bj,
+                       lng = ~lon, lat = ~lat,
+                       radius = 5, color = "#4dac26", fillColor = "#4dac26",
+                       fillOpacity = 0.85, stroke = FALSE,
+                       popup = popup_trawl(trawl_bj, "Bjørnøyrenna trawl"),
+                       group = "Bjørnøyrenna trawls") %>%
+      addCircleMarkers(data = port,
+                       lng = ~lon, lat = ~lat,
+                       radius = 7, color = "#1a1a1a", fillColor = "#f0f0f0",
+                       fillOpacity = 1, weight = 2,
+                       popup = "Tromsø",
+                       group = "Port") %>%
+      addLegend("bottomright",
+                colors  = c("#666666", "#2166ac", "#d6604d", "#4dac26", "#1a1a1a"),
+                labels  = c("Route", "Inlier trawl", "Outlier trawl",
+                            "Bjørnøyrenna trawl", "Tromsø"),
+                opacity = 0.85) %>%
+      addLayersControl(
+        overlayGroups = c("Route", "Inlier trawls", "Outlier trawls",
+                          "Bjørnøyrenna trawls", "Port"),
+        options = layersControlOptions(collapsed = FALSE)
+      )
   })
 }
 

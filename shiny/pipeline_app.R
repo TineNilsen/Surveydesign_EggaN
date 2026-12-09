@@ -62,6 +62,7 @@ load(here::here('data', 'tromso_port.RData'))
 xtromso   <- xylonlattromso$xtromso
 ytromso   <- xylonlattromso$ytromso
 
+message("[pipeline] drawing trawl stations")
 output1  <- sample_trawl_stations(hauls_per_stratum)
 xytrawl  <- output1$xytrawl
 xydtrawl <- output1$xydtrawl
@@ -78,8 +79,11 @@ stopifnot(
   "trawl longitudes must be within 5–30°E" = all(lbdsind[,1] >= 5  & lbdsind[,1] <= 30)
 )
 
+message("[pipeline] running zigzag_all_bands")
 zigzagout <- zigzag_all_bands()
+message("[pipeline] assigning substrata")
 strata    <- assign_substrata(zigzagout, xytrawl)
+message("[pipeline] optimising route (SA — may take ~60 s)")
 xyl       <- optimise_route(strata)
 
 # --- CHECK 3: route optimisation ---
@@ -91,7 +95,8 @@ stopifnot(
   "all 4 lat bands must be represented" = all(1:4 %in% xyl[,3])
 )
 
-output3  <- build_route_table(xyl, vel, tidbjrenna, ntrawlbj, bottmode, zigzagout)
+message("[pipeline] building route table")
+output3  <- build_route_table(xyl, vel, tidbjrenna, ntrawlbj, bottmode, zigzagout, ifig = 0)
 tabdatax <- output3$tabdatax
 
 # --- CHECK 4: full route table ---
@@ -239,7 +244,7 @@ tid1   <- hrcum[2] - hrcum[1]
 tid705 <- hrcum[min(which(btr >= 70.5))]
 tid735 <- hrcum[min(which(btr >= 73.5))]
 tid76  <- hrcum[min(which(btr >= 76))]
-ind80  <- max(which(lat <= 80 & ltr < 15))
+ind80  <- max(which(seq_len(ntr) < min(j4) & ltr < 15))
 tid80  <- hrcum[ind80]
 tid2   <- tid705 - tid1
 tid3   <- tid735 - tid705
@@ -261,9 +266,10 @@ distj   <- round(distj   * 10)  / 10
 hrcum   <- round(hrcum   * 10)  / 10
 hrj     <- round(hrj     * 10)  / 10
 
-route_table <- data.frame(lat, lon, depth, trawl, distj, distcum,
+route_table <- data.frame(lat, lon, depth, trtype, trawl, distj, distcum,
                            hrj, hrcum, trawlcum, achrcum, trawlhrcum)
 
+message("[pipeline] done")
 list(
   route_table       = route_table,
   zone_times        = zone_times,
