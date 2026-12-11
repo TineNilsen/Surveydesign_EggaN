@@ -214,7 +214,7 @@ ambiguous stratum assignment at the boundary between bands 1 and 2.
 zigzag_one_band(lat1, lat2, dsnm, dypmax, dyext, smode)
 ```
 
-Generates the randomised equal-coverage acoustic zigzag design for one
+Generates the randomised acoustic zigzag design for one
 latitude band `[lat1, lat2]`. This is the most complex function in the
 pipeline. It contains three inner helper functions described below.
 
@@ -524,7 +524,7 @@ zigzag_bjornoya(xpoly, ypoly, upoly, vpoly, urect, vrect,
                x0, y0, tet, vel, tid, ifig, ntrawl, bottmode, retur)
 ```
 
-Generates a randomised equal-coverage zigzag transect inside the
+Generates a randomised, near-equal coverage zigzag transect inside the
 Bjørnøyrenna survey polygon. The polygon has been pre-rotated by angle
 `tet` around origin `(x0, y0)` so its long axis aligns with the
 u-direction (east–west). All geometry is computed in the rotated `(u, v)`

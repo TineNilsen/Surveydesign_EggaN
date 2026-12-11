@@ -1,0 +1,5 @@
+load("/Users/a37357/Surveydesign_EggaN25/data/bjrennainput.RData")
+ls()
+bjrenna
+load("/Users/a37357/Surveydesign_EggaN25/data/bjrennainput.RData")
+bjrenna

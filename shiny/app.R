@@ -208,10 +208,22 @@ server <- function(input, output, session) {
              "Cum. time: ", d$hrcum,   " hr")
     }
 
-    leaflet(rt) %>%
-      addProviderTiles(providers$CartoDB.Positron) %>%
+    leaflet(rt, options = leafletOptions(minZoom = 4)) %>%
+      addProviderTiles(providers$Esri.WorldGrayCanvas,
+                       group = "Gray (no bathymetry)") %>%
+      addProviderTiles(providers$Esri.OceanBasemap,
+                       group = "Esri Ocean") %>%
+      addWMSTiles(
+        "https://wms.gebco.net/mapserv",
+        layers  = "GEBCO_LATEST",
+        options = WMSTileOptions(format = "image/png", transparent = FALSE,
+                                 version = "1.1.1"),
+        attribution = "© GEBCO",
+        group = "GEBCO bathymetry"
+      ) %>%
       fitBounds(lng1 = min(rt$lon), lat1 = min(rt$lat),
                 lng2 = max(rt$lon), lat2 = max(rt$lat)) %>%
+      setMaxBounds(lng1 = -5, lat1 = 64, lng2 = 45, lat2 = 83) %>%
       addPolylines(lng = ~lon, lat = ~lat,
                    color = "#666666", weight = 1.2, opacity = 0.7,
                    group = "Route") %>%
@@ -245,6 +257,7 @@ server <- function(input, output, session) {
                             "Bjørnøyrenna trawl", "Tromsø"),
                 opacity = 0.85) %>%
       addLayersControl(
+        baseGroups    = c("Gray (no bathymetry)", "Esri Ocean", "GEBCO bathymetry"),
         overlayGroups = c("Route", "Inlier trawls", "Outlier trawls",
                           "Bjørnøyrenna trawls", "Port"),
         options = layersControlOptions(collapsed = FALSE)
