@@ -33,7 +33,7 @@ source(here("R", "zigzag_bjornoya.R"))
 source(here("R", "build_route_table.R"))
 source(here("R", "export_substrata_csv.R"))
 source(here("R", "export_substrata_csv_alt.R"))
-source(here("shinyapp", "pipeline_app.R"))
+source(here("R", "pipeline_app.R"))
 
 # Default parameter values (match survey_parameters.R defaults)
 defaults <- list(
