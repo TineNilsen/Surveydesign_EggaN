@@ -757,10 +757,10 @@ x15 <- u15sm[j15sm]# adapted 1500m x-values
 y15 <- v15sm[j15sm]# adapted 1500m y-values
 
 # Load higher-resolution 1200m and 1500m contours.
-# lbxy12anna.csv / lbxy15anna.csv store pre-processed Cartesian coordinates
+# lbxy12.csv / lbxy15.csv store pre-processed Cartesian coordinates
 # (columns 3–4, earth radians) with monotone filtering already applied.
-lbxy12 <- read.csv(here::here('data','lbxy12anna.csv'))
-lbxy15 <- read.csv(here::here('data','lbxy15anna.csv'))
+lbxy12 <- read.csv(here::here('data','lbxy12.csv'))
+lbxy15 <- read.csv(here::here('data','lbxy15.csv'))
 x12 <- lbxy12[,3]/f
 y12 <- lbxy12[,4]/f
 x15 <- lbxy15[,3]/f

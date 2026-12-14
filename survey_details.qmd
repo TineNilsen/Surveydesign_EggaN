@@ -282,7 +282,7 @@ elevation model. Three contours per latitude band define the acoustic transect b
   (`data/bathymetry_contours.RData`, indices 24–366)
 - **1200 m** / **1500 m** — western (deep) limit; default settings (`survey_parameters.R`):
   1500 m for band 70.5–73.5°N; 1200 m for all other bands (68–70.5°N, 73.5–76°N, 76–80°N)
-  (`data/lbxy12anna.csv`, `data/lbxy15anna.csv`)
+  (`data/lbxy12.csv`, `data/lbxy15.csv`)
 
 
 ```{r}
@@ -306,10 +306,10 @@ ll7 <- cartesian_to_geo(x7c * f, y7c * f, 15, 75)
 lon7c <- ll7[, 1]; lat7c <- ll7[, 2]
 
 # 1200 m and 1500 m — lon/lat in cols 1,2
-lbxy12 <- read.csv(here("data", "lbxy12anna.csv"))
+lbxy12 <- read.csv(here("data", "lbxy12.csv"))
 lon12c <- lbxy12[, 1]; lat12c <- lbxy12[, 2]
 
-lbxy15 <- read.csv(here("data", "lbxy15anna.csv"))
+lbxy15 <- read.csv(here("data", "lbxy15.csv"))
 lon15c <- lbxy15[, 1]; lat15c <- lbxy15[, 2]
 
 # Long-format data frame for all four contours (shared by both contour figures)

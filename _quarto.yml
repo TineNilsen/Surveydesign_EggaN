@@ -5,4 +5,5 @@ project:
     - survey_details.qmd
     - code_description.qmd
     - code_revisions.qmd
+    - project_setup.qmd
   post-render: ./post_render.sh

@@ -9,7 +9,16 @@ format:
     number-sections: true
     geometry: margin=2.5cm
     fontsize: 11pt
-    colorlinks: true
+    fig-align: center
+execute:
+  message: false
+  warning: false
+  echo: false
+editor_options: 
+  chunk_output_type: console
+editor: 
+  markdown: 
+    wrap: sentence
 ---
 
 ## Overview
@@ -59,8 +68,6 @@ Surveydesign_EggaN25/
 │   ├── bjornoya_input.RData    # Bjørnøyrenna survey polygon
 │   ├── latitude_boundaries.RData        # Latitude-band boundary coordinates
 │   ├── lola400x.csv          # 400 m contour (lon/lat)
-│   ├── lonlat1200annanew.csv # 1200 m contour
-│   ├── lonlat1500annanew.csv # 1500 m contour
 │   └── ...                   # Additional contour and boundary files
 │
 ├── output/               # Generated files (written during a run)
