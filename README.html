@@ -106,8 +106,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="getting-started" class="level2">
 <h2 class="anchored" data-anchor-id="getting-started">Getting started</h2>
 <ol type="1">
-<li>Sync/clone the project folder to your local machine (do not run directly from SharePoint/Teams).</li>
-<li>Open the project in RStudio or Positron by double-clicking <code>Surveydesign_EggaN.Rproj</code>, or open any file and set the working directory to the project root.</li>
+<li>Clone the project folder to your local machine.</li>
+<li>Open the project in RStudio or Positron by opening any file and set the working directory to the project root.</li>
 <li>If opening for the first time, run <code>renv::restore()</code> in the R console to install packages.</li>
 <li>Launch the app by running this in the R console:</li>
 </ol>
@@ -191,8 +191,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="notes" class="level2">
 <h2 class="anchored" data-anchor-id="notes">Notes</h2>
 <ul>
-<li><strong>Each person should run their own local copy</strong> of the app. The app is not served centrally — everyone opens the project folder on their own machine and starts their own R session.</li>
-<li><strong>Multiple people can run simultaneously</strong> without conflict, as long as each has their own local sync of the folder.</li>
+<li>The app is not served centrally — everyone opens the project folder on their own machine and starts their own R session.</li>
 <li><strong>Output files</strong> (<code>output/</code>) are written locally during each run and are not committed to version control. They do not need to be shared.</li>
 <li>The same seed always produces the same route. To generate a new randomised route, change the seed.</li>
 </ul>

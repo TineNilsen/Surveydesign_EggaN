@@ -21,8 +21,8 @@ renv::restore()
 
 ## Getting started
 
-1. Sync/clone the project folder to your local machine (do not run directly from SharePoint/Teams).
-2. Open the project in RStudio or Positron by double-clicking `Surveydesign_EggaN.Rproj`, or open any file and set the working directory to the project root.
+1. Clone the project folder to your local machine.
+2. Open the project in RStudio or Positron by opening any file and set the working directory to the project root.
 3. If opening for the first time, run `renv::restore()` in the R console to install packages.
 4. Launch the app by running this in the R console:
 
@@ -77,8 +77,7 @@ Plain-text summary: total waypoints, distance, duration, trawl counts, and geogr
 
 ## Notes
 
-- **Each person should run their own local copy** of the app. The app is not served centrally — everyone opens the project folder on their own machine and starts their own R session.
-- **Multiple people can run simultaneously** without conflict, as long as each has their own local sync of the folder.
+-  The app is not served centrally — everyone opens the project folder on their own machine and starts their own R session.
 - **Output files** (`output/`) are written locally during each run and are not committed to version control. They do not need to be shared.
 - The same seed always produces the same route. To generate a new randomised route, change the seed.
 
