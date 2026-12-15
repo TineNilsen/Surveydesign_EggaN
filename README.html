@@ -90,13 +90,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <section id="egganord-survey-route-generator" class="level1">
 <h1>EggaNord Survey Route Generator</h1>
+<p><strong>Authors:</strong> Tine Nilsen and Alf Harbitz, Institute of Marine Research (IMR)</p>
 <p>A Shiny app for generating randomised acoustic and bottom-trawl survey routes for the EggaNord survey along Eggakanten (Norwegian shelf edge, 68–80°N) and Bjørnøyrenna (Bear Island Trench), departing and returning to Tromsø.</p>
 <p>Each run produces a fully randomised route: acoustic transect turning points are snapped to smoothed 400 m and 1200/1500 m bathymetric contours with a random phase shift; trawl station positions are drawn from 192 candidate positions across 16 strata; and the overall waypoint order is optimised to minimise total sailing distance.</p>
 <hr>
 <section id="requirements" class="level2">
 <h2 class="anchored" data-anchor-id="requirements">Requirements</h2>
 <ul>
-<li><strong>R</strong> ≥ 4.4</li>
+<li><strong>R</strong> ≥ 4.4 (4.5.2 was used to set up the shiny app)</li>
 <li>R packages: <code>shiny</code>, <code>here</code>, <code>pracma</code>, <code>leaflet</code>, <code>DT</code></li>
 </ul>
 <p>The project uses <code>renv</code> for package management. If <code>renv.lock</code> is present (it is), run this once after first opening the project to install all required packages:</p>
@@ -187,6 +188,33 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><strong>Summary</strong> Plain-text summary: total waypoints, distance, duration, trawl counts, and geographic extent.</p>
 <hr>
 </section>
+</section>
+<section id="documentation" class="level2">
+<h2 class="anchored" data-anchor-id="documentation">Documentation</h2>
+<p>Detailed documentation is available in the <code>Docs/</code> folder:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 60%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Docs/Design_methods.pdf</code></td>
+<td>Step-by-step description of the survey design algorithms with figures and worked examples</td>
+</tr>
+<tr class="even">
+<td><code>Docs/Code_reference.pdf</code></td>
+<td>Function-by-function reference: script descriptions, pipeline order, inputs and outputs</td>
+</tr>
+</tbody>
+</table>
+<hr>
 </section>
 <section id="notes" class="level2">
 <h2 class="anchored" data-anchor-id="notes">Notes</h2>

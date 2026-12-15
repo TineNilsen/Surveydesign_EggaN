@@ -1,6 +1,6 @@
 # EggaNord Survey Route Generator
 
-**Authors:** Alf Harbitz and Tine Nilsen, Institute of Marine Research (IMR)
+**Authors:** Tine Nilsen and Alf Harbitz, Institute of Marine Research (IMR)
 
 A Shiny app for generating randomised acoustic and bottom-trawl survey routes for the EggaNord survey along Eggakanten (Norwegian shelf edge, 68–80°N) and Bjørnøyrenna (Bear Island Trench), departing and returning to Tromsø.
 
