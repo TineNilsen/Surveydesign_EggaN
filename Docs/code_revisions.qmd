@@ -1,6 +1,6 @@
 ---
 title: "EggaNord Survey Design — Code Revision Summary"
-date: "2026-12-01"
+date: today
 format:
   pdf:
     toc: true
@@ -28,7 +28,11 @@ All scripts are sourced by `run_survey.qmd` and executed inside `enrunelvarfinal
 
 Standalone utility: `acstrat2csv.R` (not called by `enrunelvarfinal`).
 
----
+
+  # AI declaration
+The numerical code for the EggaNord survey route generator was first implemented in R by Alf Harbitz and Tine Nilsen without using AI tools. The present code package has been systematically revised and documented by Tine Nilsen using Anthropic Claude Sonnet 4, to enhance the readability and usability for a broader user group. The code functionality has not been changed during the AI-assisted revision, only the structure and level of documentation.
+This document was drafted by Anthropic Claude Sonnet 4 based on the numerical code itself, then revised and reviewed by Tine Nilsen. 
+
 
 # Helper function refactors
 

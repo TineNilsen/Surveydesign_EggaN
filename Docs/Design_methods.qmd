@@ -49,7 +49,7 @@ bottom-trawl survey along the Egga slope (Eggakanten), (68–80°N) and Bjørnø
 
 # AI declaration
 The numerical code for the EggaNord survey route generator was first implemented in R by Alf Harbitz and Tine Nilsen without using AI tools. The present code package has been systematically revised and documented by Tine Nilsen using Anthropic Claude Sonnet 4, to enhance the readability and usability for a broader user group. The code functionality has not been changed during the AI-assisted revision, only the structure and level of documentation.
-The shiny app, as well as documents describing the code and the concepts were drafted by Anthropic Claude Sonnet 4 based on the numerical code itself, then revised and reviewed by Tine Nilsen. 
+This document was drafted by Tine Nilsen, assisted by Anthropic Claude Sonnet 4 based on the numerical code itself, then revised and reviewed by Tine Nilsen. 
 
 
 # Trawl station selection (`sample_trawl_stations`)
