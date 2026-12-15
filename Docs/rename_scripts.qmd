@@ -1,6 +1,7 @@
 ---
 title: "EggaNord — Script Renaming Plan"
 date: today
+author: "Tine Nilsen and Alf Harbitz, Institute of Marine Research"
 format:
   pdf:
     documentclass: article

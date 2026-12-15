@@ -1,5 +1,7 @@
 ---
 title: "EggaNord Survey Route Generator"
+date: today
+author: "Tine Nilsen and Alf Harbitz, Institute of Marine Research"
 format: html
 execute:
   message: false
