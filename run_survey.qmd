@@ -1,6 +1,6 @@
 ---
 title: "EggaNord Survey Route Generator"
-format: pdf
+format: html
 execute:
   message: false
   warning: false
