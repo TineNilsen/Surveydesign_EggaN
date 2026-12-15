@@ -2,7 +2,7 @@
 title: "EggaNord Survey Design — Step-by-Step Details"
 subtitle: "Visual walkthrough of the survey design pipeline"
 date: today
-author: Tine Nilsen and Alf Harbitz
+author: "Tine Nilsen, Institute of Marine Research"
 format:
   pdf:
     toc: true

@@ -2,7 +2,7 @@
 title: "Survey Route Code Description"
 subtitle: "EggaNord Combined Acoustic and Bottom-Trawl Survey"
 date: today
-author: Tine Nilsen and Alf Harbitz
+author: "Tine Nilsen, Institute of Marine Research"
 format:
   pdf:
     toc: true

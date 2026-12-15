@@ -1,6 +1,7 @@
 ---
-title: "EggaNord Survey Design — Code Revision Summary"
+title: "EggaNord Survey Design — Code Revision log summary"
 date: today
+author: "Tine Nilsen, Institute of Marine Research"
 format:
   pdf:
     toc: true

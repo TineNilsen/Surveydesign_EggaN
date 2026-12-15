@@ -1,5 +1,7 @@
 # EggaNord Survey Route Generator
 
+**Authors:** Alf Harbitz and Tine Nilsen, Institute of Marine Research (IMR)
+
 A Shiny app for generating randomised acoustic and bottom-trawl survey routes for the EggaNord survey along Eggakanten (Norwegian shelf edge, 68–80°N) and Bjørnøyrenna (Bear Island Trench), departing and returning to Tromsø.
 
 Each run produces a fully randomised route: acoustic transect turning points are snapped to smoothed 400 m and 1200/1500 m bathymetric contours with a random phase shift; trawl station positions are drawn from 192 candidate positions across 16 strata; and the overall waypoint order is optimised to minimise total sailing distance.
@@ -8,7 +10,7 @@ Each run produces a fully randomised route: acoustic transect turning points are
 
 ## Requirements
 
-- **R** ≥ 4.4
+- **R** ≥ 4.4 (4.5.2 was used to set up the shiny app)
 - R packages: `shiny`, `here`, `pracma`, `leaflet`, `DT`
 
 The project uses `renv` for package management. If `renv.lock` is present (it is), run this once after first opening the project to install all required packages:
@@ -72,6 +74,17 @@ Time breakdown by survey zone (8 segments), useful for cruise planning.
 
 **Summary**
 Plain-text summary: total waypoints, distance, duration, trawl counts, and geographic extent.
+
+---
+
+## Documentation
+
+Detailed documentation is available in the `Docs/` folder:
+
+| File | Contents |
+|------|---------|
+| `Docs/Design_methods.pdf` | Step-by-step description of the survey design algorithms with figures and worked examples |
+| `Docs/Code_reference.pdf` | Function-by-function reference: script descriptions, pipeline order, inputs and outputs |
 
 ---
 

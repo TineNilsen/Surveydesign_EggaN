@@ -4,6 +4,6 @@ project:
     - run_survey.qmd
     - Docs/Design_methods.qmd
     - Docs/Code_reference.qmd
-    - Docs/code_revisions.qmd
-    - "Docs/project_setup -run without app.qmd"
+    - Docs/code_revision_log.qmd
+    - "Docs/project_setup_without_app.qmd"
   post-render: ./post_render.sh

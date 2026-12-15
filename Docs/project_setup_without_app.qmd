@@ -1,7 +1,7 @@
 ---
 title: "EggaNord Survey Design — Project Setup"
-author: "Tine Nilsen, Institute of Marine Research"
 date: today
+author: "Tine Nilsen, Institute of Marine Research"
 format:
   pdf:
     toc: true
@@ -31,54 +31,65 @@ The design randomises:
 - **Trawl station positions**, drawn randomly from 192 candidate positions across 16 strata (latitude × depth band)
 - **Route order**, optimised by simulated annealing to minimise total sailing distance
 
----
+
+# AI declaration
+The numerical code for the EggaNord survey route generator was first implemented in R by Alf Harbitz and Tine Nilsen without using AI tools. The present code package has been systematically revised and documented by Tine Nilsen using Anthropic Claude Sonnet 4, to enhance the readability and usability for a broader user group. The code functionality has not been changed during the AI-assisted revision, only the structure and level of documentation.
+This document was drafted by Tine Nilsen, assisted by Anthropic Claude Sonnet 4 based on the numerical code itself, then revised and reviewed by Tine Nilsen. 
+
+
 
 ## Folder structure
 
 ```
 Surveydesign_EggaN25/
-├── run_survey.qmd        # Entry point — run this to generate a survey
+├── run_survey.qmd        # Entry point — run this to generate a survey (script-based)
+├── README.md             # Project overview and getting started
 ├── DESCRIPTION           # Package metadata (name, author, dependencies)
 ├── LICENSE               # MIT licence
 ├── renv.lock             # Locked package versions (see Section 4)
 ├── Surveydesign_EggaN.Rproj
 │
 ├── R/                    # All R source functions
-│   ├── enrunelvarfinal.R     # Master pipeline function
-│   ├── enruninput.R          # Interactive parameter input
-│   ├── Trawlposcreate.R      # Random trawl station selection
-│   ├── zigzagbatchrevx.R     # Zigzag driver (all 4 latitude bands)
-│   ├── zigzagrevnewx.R       # Zigzag for one latitude band
-│   ├── stratcumnew.R         # Strata + trawl position assembly
-│   ├── mindist.R             # Shortest-route assembly (TSP)
-│   ├── travsalex.R           # Simulated annealing solver
-│   ├── indcreate.R           # Index permutation helper (TSP)
-│   ├── subindout.R           # Detour routing to outlier trawls
-│   ├── zigzagrectxrev.R      # Bjørnøyrenna rectangular zigzag
-│   ├── data2tablenew.R       # Captain-friendly waypoint table
-│   ├── substratcsvstore.R    # Per-zone acoustic substratum CSVs
-│   ├── acstrat2csv.R         # Acoustic substratum polygon export
-│   ├── lb2xy.R               # Geographic → Cartesian conversion
-│   └── xy2lb.R               # Cartesian → geographic conversion
+│   ├── pipeline.R                  # Master pipeline function
+│   ├── survey_parameters.R         # Interactive parameter input
+│   ├── sample_trawl_stations.R     # Random trawl station selection
+│   ├── zigzag_all_bands.R          # Zigzag driver (all 4 latitude bands)
+│   ├── zigzag_one_band.R           # Zigzag for one latitude band
+│   ├── assign_substrata.R          # Strata + trawl position assembly
+│   ├── optimise_route.R            # Shortest-route assembly (TSP)
+│   ├── travelling_salesman.R       # Simulated annealing solver
+│   ├── permutations.R              # Index permutation helper (TSP)
+│   ├── insert_outlier_detours.R    # Detour routing to outlier trawls
+│   ├── zigzag_bjornoya.R           # Bjørnøyrenna rectangular zigzag
+│   ├── build_route_table.R         # Captain-friendly waypoint table
+│   ├── export_substrata_csv.R      # Per-zone acoustic substratum CSVs
+│   ├── export_substrata_csv_alt.R  # Acoustic substratum polygon export
+│   ├── geo_to_cartesian.R          # Geographic → Cartesian conversion
+│   ├── cartesian_to_geo.R          # Cartesian → geographic conversion
+│   └── pipeline_app.R              # Pipeline wrapper for the Shiny app
+│
+├── shiny/                # Shiny app
+│   └── app.R             # App entry point
 │
 ├── data/                 # Static input files (never written by R)
-│   ├── trawl_candidate_pool.RData        # 192 candidate trawl positions
-│   ├── bathymetry_contours.RData        # Smoothed bathymetric contour vectors
-│   ├── tromso_port.RData  # Tromsø port coordinates
-│   ├── bjornoya_input.RData    # Bjørnøyrenna survey polygon
-│   ├── latitude_boundaries.RData        # Latitude-band boundary coordinates
-│   ├── lola400x.csv          # 400 m contour (lon/lat)
-│   └── ...                   # Additional contour and boundary files
+│   ├── trawl_candidate_pool.RData   # 192 candidate trawl positions
+│   ├── bathymetry_contours.RData    # Smoothed bathymetric contour vectors
+│   ├── tromso_port.RData            # Tromsø port coordinates
+│   ├── bjornoya_input.RData         # Bjørnøyrenna survey polygon
+│   ├── latitude_boundaries.RData    # Latitude-band boundary coordinates
+│   └── lola400x.csv                 # 400 m contour (lon/lat)
 │
 ├── output/               # Generated files (written during a run)
 │   ├── zigzagout.RData       # Full zigzag result object
-│   ├── route_table.csv        # Final waypoint table (captain's route)
+│   ├── route_table.csv       # Final waypoint table (captain's route)
 │   ├── lonlat68.csv          # Acoustic substratum, 68°N band
 │   ├── lonlat705.csv         # Acoustic substratum, 70.5°N band
 │   └── ...                   # All other generated CSVs and RData files
 │
-├── docs/                 # Documentation
-│   └── project_setup.pdf     # This document
+├── Docs/                 # Documentation
+│   ├── Design_methods.pdf              # Survey design algorithms and figures
+│   ├── Code_reference.pdf              # Script and function reference
+│   └── project_setup -run without app.pdf  # This document
 │
 └── archive/              # Older versions and legacy MATLAB files
 ```
@@ -102,7 +113,7 @@ This generates a complete randomised survey route, writes all output files to `o
 To adjust survey parameters interactively (number of trawl stations per stratum, ship speed, depth limits, etc.), change `newmode` to `1` in the **Run survey design** chunk of `run_survey.qmd`:
 
 ```r
-enrunelvarfinal(newmode = 1)
+run_pipeline(newmode = 1)
 ```
 
 You will be prompted for each parameter, with defaults shown.
@@ -112,19 +123,19 @@ You will be prompted for each parameter, with defaults shown.
 1. Loads the `here` and `pracma` libraries
 2. Sources all functions in `R/` in dependency order
 3. Creates `output/` if it does not exist
-4. Calls `enrunelvarfinal(newmode = 0)` which runs the full pipeline
+4. Calls `run_pipeline(newmode = 0)` which runs the full pipeline
 
 ### Pipeline stages
 
 | Stage | Function | Output |
 |-------|----------|--------|
-| 1 | `enruninput` | Parameter RData files in `output/` |
-| 2 | `Trawlposcreate` | `xytrawl.RData`, `lbdsind.RData` |
-| 3 | `zigzagbatchrevx` | Zigzag transects for all 4 latitude bands |
-| 4 | `substratcsvstore` | Per-zone acoustic substratum CSVs |
-| 5 | `stratcumnew` | Assembled strata object |
-| 6 | `mindist` | Shortest route via simulated annealing |
-| 7 | `data2tablenew` | Captain's waypoint table with Bjørnøyrenna |
+| 1 | `survey_parameters` | Parameter RData files in `output/` |
+| 2 | `sample_trawl_stations` | `xytrawl.RData`, `lbdsind.RData` |
+| 3 | `zigzag_all_bands` | Zigzag transects for all 4 latitude bands |
+| 4 | `export_substrata_csv` | Per-zone acoustic substratum CSVs |
+| 5 | `assign_substrata` | Assembled strata object |
+| 6 | `optimise_route` | Shortest route via simulated annealing |
+| 7 | `build_route_table` | Captain's waypoint table with Bjørnøyrenna |
 | 8 | Classify waypoints | `pointmode`, `trawlstring` assignments |
 | 9 | Write output | `route_table.csv`, `zigzagout.RData`, all CSVs |
 
@@ -175,7 +186,7 @@ Every file read or write in the R scripts uses `here::here()`:
 ```r
 # Reading static input data
 load(here::here("data", "trawl_candidate_pool.RData"))
-lonlat1200 <- read.csv(here::here("data", "lonlat1200annanew.csv"))
+lola400 <- read.csv(here::here("data", "lola400x.csv"))
 
 # Writing generated output
 save(xytrawl, file = here::here("output", "xytrawl.RData"))
@@ -270,7 +281,7 @@ Practical numerical mathematics functions ported from MATLAB. Used in the survey
 
 The project uses a **stereographic tangent-plane projection** centred at longitude 15°E, latitude 75°N. Distances are in nautical miles. Two utility functions handle conversion:
 
-- `lb2xy(lon, lat, lonm, latm)` — geographic degrees → Cartesian nautical miles
-- `xy2lb(x, y, lonm, latm)` — Cartesian nautical miles → geographic degrees
+- `geo_to_cartesian(lon, lat, lonm, latm)` — geographic degrees → Cartesian nautical miles
+- `cartesian_to_geo(x, y, lonm, latm)` — Cartesian nautical miles → geographic degrees
 
 All internal computations use Cartesian coordinates. Outputs (waypoint tables, CSV files) are converted back to geographic degrees before writing.
