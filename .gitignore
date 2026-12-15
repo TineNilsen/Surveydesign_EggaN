@@ -1,12 +1,3 @@
-# qmd files:
-code_description.qmd
-code_revisions.qmd
-survey_details.qmd
-
-# html render
-README.html
-
-
 # R session artefacts
 .RData
 .Rhistory

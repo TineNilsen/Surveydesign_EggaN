@@ -2,8 +2,8 @@ project:
   type: default
   render:
     - run_survey.qmd
-    - survey_details.qmd
-    - code_description.qmd
-    - code_revisions.qmd
-    - project_setup.qmd
+    - Docs/survey_details.qmd
+    - Docs/code_description.qmd
+    - Docs/code_revisions.qmd
+    - "Docs/project_setup -run without app.qmd"
   post-render: ./post_render.sh
