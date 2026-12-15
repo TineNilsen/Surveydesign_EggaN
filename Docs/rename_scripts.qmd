@@ -11,7 +11,7 @@ format:
 The table below maps every current R script name in `R/` to its proposed replacement.
 Names are chosen to reflect each script's role in the pipeline rather than its implementation history.
 
-**Status: renaming applied (Dec 2026).** All files have been renamed with `git mv` and all references updated in `run_survey.qmd`, `CLAUDE.md`, `survey_details.qmd`, `code_description.qmd`, `code_fixes_log.qmd`, and `code_revisions.qmd`. Function names inside the scripts are unchanged (files only were renamed).
+**Status: renaming applied (Dec 2026).** All files have been renamed with `git mv` and all references updated in `run_survey.qmd`, `CLAUDE.md`, `Design_methods.qmd`, `Code_reference.qmd`, `code_fixes_log.qmd`, and `code_revisions.qmd`. Function names inside the scripts are unchanged (files only were renamed).
 
 ## Pipeline orchestration
 

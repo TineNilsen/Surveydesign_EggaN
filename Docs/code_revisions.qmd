@@ -344,8 +344,8 @@ The table below maps every old filename to its replacement.
 | `lb2xy.R` | `geo_to_cartesian.R` | Geographic degrees → stereographic Cartesian nautical miles |
 | `xy2lb.R` | `cartesian_to_geo.R` | Cartesian nautical miles → geographic degrees |
 
-All cross-references in `run_survey.qmd`, `survey_details.qmd`,
-`code_description.qmd`, `CLAUDE.md`, `code_fixes_log.qmd`, and
+All cross-references in `run_survey.qmd`, `Design_methods.qmd`,
+`Code_reference.qmd`, `CLAUDE.md`, `code_fixes_log.qmd`, and
 `code_revisions.qmd` were updated to use the new filenames.
 
 ---
@@ -404,8 +404,8 @@ The table below maps every old function name to its replacement.
 | `lb2xy()` | `geo_to_cartesian()` | `geo_to_cartesian.R` |
 | `xy2lb()` | `cartesian_to_geo()` | `cartesian_to_geo.R` |
 
-All call sites in `R/`, `run_survey.qmd`, `survey_details.qmd`,
-`code_description.qmd`, and `CLAUDE.md` were updated. Old function names
+All call sites in `R/`, `run_survey.qmd`, `Design_methods.qmd`,
+`Code_reference.qmd`, and `CLAUDE.md` were updated. Old function names
 are preserved in the earlier sections of this document as historical context.
 
 ---

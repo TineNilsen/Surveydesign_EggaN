@@ -1,6 +1,8 @@
 ---
 title: "EggaNord Survey Design — Step-by-Step Details"
 subtitle: "Visual walkthrough of the survey design pipeline"
+date: today
+author: Tine Nilsen and Alf Harbitz
 format:
   pdf:
     toc: true
@@ -25,7 +27,7 @@ editor:
 #| include: false
 
 library(here)
-here::i_am("survey_details.qmd")
+here::i_am("Docs/Design_methods.qmd")
 library(ggplot2)
 library(sf)
 library(patchwork)
@@ -34,14 +36,20 @@ library(patchwork)
 library(ggOceanMaps)
 ```
 
+\newpage
 # Overview
 
 This document provides a step-by-step visual description of the EggaNord survey
-design pipeline, supplementing the written descriptions in `docs/code_description.pdf`.
-Each section corresponds to one stage of the pipeline described in that document.
+design pipeline, supplementing the written descriptions in `Docs/Code_reference.pdf`.
+Each section corresponds to one stage of the coding pipeline described in that document.
 
 The pipeline produces a randomised survey route for the combined acoustic and
 bottom-trawl survey along the Egga slope (Eggakanten), (68–80°N) and Bjørnøyrenna. the survey departs and returns to Tromsø. All figures are constructed based on a single route-generating run with fixed seed.
+
+
+# AI declaration
+The numerical code for the EggaNord survey route generator was first implemented in R by Alf Harbitz and Tine Nilsen without using AI tools. The present code package has been systematically revised and documented by Tine Nilsen using Anthropic Claude Sonnet 4, to enhance the readability and usability for a broader user group. The code functionality has not been changed during the AI-assisted revision, only the structure and level of documentation.
+The shiny app, as well as documents describing the code and the concepts were drafted by Anthropic Claude Sonnet 4 based on the numerical code itself, then revised and reviewed by Tine Nilsen. 
 
 
 # Trawl station selection (`sample_trawl_stations`)
@@ -887,7 +895,7 @@ make_zigzag_panel(bd705_zz, xlim = c(9, 20), ylim = c(70.0, 74.0), "70.5–73.5�
 ### Steps 6 and 7 — substratum polygons and random acoustic waypoints
 Two random, equal coverage zigzags are generated in step 6, bouncing between the intersection points at alternating sides of the latitude band edges.
 One zigzag starts at the deep countour side of the latitude band, the other starts at the shallow side ([@fig-zigzag-705-step6]). 
-The most straightforward option (1) for the final survey design transect is to select one of the two random transects, follow it directly and make detours for every bottom trawl hauling location along the route. This alternative ensure equal coverage of the acoustic transect, but is unneseccary time consuming. Two alternatives will save time, but does not guarantee equal coverage:
+The most straightforward option (1) for the final survey design transect is to select one of the two random transects, follow it directly and make detours for every bottom trawl hauling location along the route. This alternative ensure equal coverage of the acoustic transect, but is unnecessary time consuming. Two alternatives will save time, but does not guarantee equal coverage:
 
 2) Select one of the random zigzag routes, and modify so that the non-random trawl positions lie directly on the route. This does not result in acoustic equal coverage, and will result in survey areas without coverage even after a high number of surveys (demonstrated by multiple survey route simulations).
 3) Construct a substratum polygon limited by the original zigzag design, and add a random turning point to visit within this polygon, instead of sailing the original zigzag route. 

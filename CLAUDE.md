@@ -91,8 +91,8 @@ All QMD files are in the **project root** (there is no `docs/` subdirectory).
 
 | File | Contents |
 |------|---------|
-| `survey_details.qmd` | Primary step-by-step documentation — all pipeline stages, algorithms, and figures with worked examples from a single fixed-seed run |
-| `code_description.qmd` | Concise code description for users — scripts, pipeline order |
+| `Design_methods.qmd` | Primary step-by-step documentation — all pipeline stages, algorithms, and figures with worked examples from a single fixed-seed run |
+| `Code_reference.qmd` | Concise code description for users — scripts, pipeline order |
 | `code_fixes_log.qmd` | Log of stale code removal and bug fixes applied Nov 2026 |
 | `project_setup.qmd` | Project setup and configuration notes |
 | `code_revisions.qmd` | Additional revision notes |
@@ -106,9 +106,9 @@ All R scripts have been documented with English-language function-level headers 
 
 Stale code (commented-out blocks, timing instrumentation, MATLAB artefacts) was removed from all scripts. See `code_fixes_log.qmd` for the full record.
 
-`survey_details.qmd` has been substantially extended (Dec 2026) to cover: the full 7-step `zigzag_one_band` algorithm with worked figures for all latitude bands; the route optimisation (`optimise_route`) step with the waypoint coordinate matrix and distance vector; the Bjørnøyrenna 7-step algorithm including bounding rectangle, transect spacing derivation, and both `bottmode` options; and the final route construction (trawl classification, outlier detours, Bjørnøyrenna splicing, `trtype` coding, cumulative distance/time output).
+`Design_methods.qmd` has been substantially extended (Dec 2026) to cover: the full 7-step `zigzag_one_band` algorithm with worked figures for all latitude bands; the route optimisation (`optimise_route`) step with the waypoint coordinate matrix and distance vector; the Bjørnøyrenna 7-step algorithm including bounding rectangle, transect spacing derivation, and both `bottmode` options; and the final route construction (trawl classification, outlier detours, Bjørnøyrenna splicing, `trtype` coding, cumulative distance/time output).
 
-**Legacy CSV files moved to `archive/`:** `xyzl68.csv`, `xyzr68.csv`, `xyrnd68.csv`, `xyzl705.csv`, `xyzr705.csv`, `xyrnd705.csv`, `xyzl735.csv`, `xyzr735.csv`, `xyrnd735.csv`, `xyzl76.csv`, `xyzr76.csv`, `xyrnd76.csv`. These were written only by `archive/enrunnew.R` and are **not** produced by the current pipeline. `survey_details.qmd` reads zigzag data from `output/zigzagout.RData` via `readRDS()`. Do not read from the legacy CSV files.
+**Legacy CSV files moved to `archive/`:** `xyzl68.csv`, `xyzr68.csv`, `xyrnd68.csv`, `xyzl705.csv`, `xyzr705.csv`, `xyrnd705.csv`, `xyzl735.csv`, `xyzr735.csv`, `xyrnd735.csv`, `xyzl76.csv`, `xyzr76.csv`, `xyrnd76.csv`. These were written only by `archive/enrunnew.R` and are **not** produced by the current pipeline. `Design_methods.qmd` reads zigzag data from `output/zigzagout.RData` via `readRDS()`. Do not read from the legacy CSV files.
 
 ## Dependencies
 

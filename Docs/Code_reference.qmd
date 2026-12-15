@@ -1,6 +1,8 @@
 ---
 title: "Survey Route Code Description"
 subtitle: "EggaNord Combined Acoustic and Bottom-Trawl Survey"
+date: today
+author: Tine Nilsen and Alf Harbitz
 format:
   pdf:
     toc: true
@@ -8,7 +10,7 @@ format:
     number-sections: true
     geometry: margin=2.5cm
     fontsize: 11pt
-    output-file: "code_description.pdf"
+    output-file: "Code_reference.pdf"
 ---
 
 # Overview
@@ -27,9 +29,28 @@ Each run of the code produces a new, independent random route with:
 - A sailing route that minimises total distance, computed by exact
   enumeration (small substrata) or simulated annealing (large substrata).
 
+
+  # AI declaration
+The numerical code for the EggaNord survey route generator was first implemented in R by Alf Harbitz and Tine Nilsen without using AI tools. The present code package has been systematically revised and documented by Tine Nilsen using Anthropic Claude Sonnet 4, to enhance the readability and usability for a broader user group. The code functionality has not been changed during the AI-assisted revision, only the structure and level of documentation.
+This document was drafted by Anthropic Claude Sonnet 4 based on the numerical code itself, then revised and reviewed by Tine Nilsen. 
+
 ## Entry point
 
-The entire pipeline is launched by opening `run_survey.qmd` in RStudio or
+### Shiny app (recommended)
+
+The easiest way to run the survey generator is through the Shiny app:
+
+```r
+shiny::runApp("shiny/app.R")
+```
+
+Or open `shiny/app.R` in RStudio or Positron and click **Run App**. The app opens in a browser, where all parameters can be adjusted via the sidebar and the route is displayed on an interactive map. No command-line steps are needed.
+
+See `README.md` for full setup instructions, including first-time package installation via `renv::restore()`.
+
+### Script-based entry point
+
+The pipeline can also be run directly by opening `run_survey.qmd` in RStudio or
 Positron and running all chunks, or from the command line:
 
 ```bash
@@ -38,7 +59,8 @@ Rscript -e "quarto::quarto_render('run_survey.qmd')"
 
 `run_survey.qmd` sources all R functions in dependency order and then calls
 `run_pipeline(newmode = 0)`. Set `newmode = 1` to adjust parameters
-interactively at the R console.
+interactively at the R console. This entry point produces an HTML record of the
+run alongside the route output files.
 
 ## Repository structure
 
