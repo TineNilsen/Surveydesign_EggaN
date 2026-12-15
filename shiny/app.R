@@ -1,3 +1,4 @@
+#Check if the required packages are installed, and ask to install if they are missing. 
 required <- c("shiny", "here", "pracma", "leaflet", "DT")
 missing  <- required[!sapply(required, requireNamespace, quietly = TRUE)]
 if (length(missing) > 0) {
@@ -17,7 +18,7 @@ library(here)
 library(pracma)
 library(leaflet)
 
-# Source all pipeline functions from the main R/ directory
+# Source all pipeline functions from the main R directory
 source(here("R", "geo_to_cartesian.R"))
 source(here("R", "cartesian_to_geo.R"))
 source(here("R", "survey_parameters.R"))
@@ -36,6 +37,7 @@ source(here("R", "export_substrata_csv_alt.R"))
 source(here("R", "pipeline_app.R"))
 
 # Default parameter values (match survey_parameters.R defaults)
+# Note that dyext is not changed by the user, it is the lat extension for transect end construction
 defaults <- list(
   hauls_per_stratum = "3,10,10,3,3,10,10,3,3,13,11,3,3,6,6,0",
   dsnm              = "30,30,30,30",
@@ -59,17 +61,17 @@ ui <- fluidPage(
       numericInput("seed", NULL, value = defaults$seed, min = 1, step = 1),
 
       hr(),
-      h5("Ship speed (knots)"),
+      h5("Vessel speed (knots)"),
       numericInput("vel", NULL, value = defaults$vel, min = 5, max = 25, step = 1),
 
-      h5("Bjørnøyrenna trawl hauls"),
+      h5("Number of trawl hauls in Bjørnøyrenna"),
       numericInput("ntrawlbj", NULL, value = defaults$ntrawlbj, min = 1, max = 30, step = 1),
 
-      h5("Bjørnøyrenna survey time (hours)"),
+      h5("Bjørnøyrenna transect survey time (hours)"),
       numericInput("tidbjrenna", NULL, value = defaults$tidbjrenna, min = 10, max = 120, step = 1),
 
       hr(),
-      h5("Hauls per stratum — 16 values, comma-separated"),
+      h5("Hauls per stratum Egga — 16 values, comma-separated"),
       p(style = "font-size:11px; color:grey;",
         "Strata ordered by latitude band (68–70.5, 70.5–73.5, 73.5–76, 76–80°N),",
         "each band split into depth zones (400–700, 700–1000, 1000–1500 m) × direction."),
@@ -81,7 +83,7 @@ ui <- fluidPage(
       h5("Max depth dypmax (m) — 4 values"),
       textInput("dypmax", NULL, value = defaults$dypmax),
 
-      h5("Headline mode smode — 4 values (1=straight, 2=curved)"),
+      h5("Headline mode (smode) — 4 values (1=straight, 2=curved)"),
       textInput("smode", NULL, value = defaults$smode),
 
       hr(),
